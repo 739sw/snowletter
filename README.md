@@ -5,7 +5,7 @@
 
 **版本 / Version:** 3.26　**制作人 / Producer:** [739zh](https://github.com/739zh)
 
-**在线预览 / Live demo:** <https://snowletter-card.app.workbuddy.host/>
+**在线预览 / Live demo:** <https://739sw.github.io/snowletter/>
 
 ---
 
