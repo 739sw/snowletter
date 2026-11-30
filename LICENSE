@@ -19,12 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-NOTE ON BUNDLED AUDIO
-
-The audio tracks embedded in index.html (原点 by 孙燕姿 & 蔡健雅; Planetarium by
-Justin Hurwitz) are commercial recordings. They are NOT covered by this MIT
-license and remain the property of their respective copyright holders. Replace
-or remove them before public distribution or commercial use.
