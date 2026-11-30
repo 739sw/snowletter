@@ -1,7 +1,7 @@
 # Snowletter · 寄一场雪
 
-> 一棵会自己长出来的圣诞树，一场落在三分之二天空里的流星雨，一封写给朋友的雪信。
-> A Christmas tree that grows itself, a meteor shower in the upper sky, and a letter written in snow.
+> 送给朋友一颗圣诞树
+> A Christmas tree, for a friend.
 
 **版本 / Version:** 3.26　**制作人 / Producer:** [739zh](https://github.com/739zh)
 
