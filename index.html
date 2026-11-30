@@ -4,9 +4,14 @@
   Snowletter · 寄一场雪
   ----------------------------------------------------------------
   制作人 Producer : 739zh
-  版本   Version  : 3.26
+  版本   Version  : 3.27
   更新   Updated  : 2026-11-30
   ----------------------------------------------------------------
+  3.27 变更：
+    · 问候语改为 Canvas 绘制（HTML 只留作排版标尺并隐藏）——导出的图与屏幕完全一致
+    · 修复导出的 PNG 缺少「Merry Christmas」「圣诞快乐 · 2026」的问题
+    · 修复「To my friends」右侧被裁切的问题（改为右对齐绘制并做边界钳制）
+    · 签名回到左下角，横竖屏分别定位
   3.26 变更：
     · 修正落款位置：改为问候语正下方、右对齐（信件式落款），不再孤立在左下角
     · 问候语整体上移 5%，为落款留出一行
@@ -49,10 +54,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061228">
 <meta name="author" content="739zh">
-<meta name="version" content="3.26">
+<meta name="version" content="3.27">
 <meta name="share-url" content="">
-<meta name="description" content="Snowletter · 寄一场雪 — 制作人 739zh，版本 3.26">
-<title>Snowletter · 寄一场雪 v3.26</title>
+<meta name="description" content="Snowletter · 寄一场雪 — 制作人 739zh，版本 3.27">
+<title>Snowletter · 寄一场雪 v3.27</title>
 <style>
   @font-face{
     font-family:'ScriptFace';
@@ -76,8 +81,9 @@
   nav button[aria-pressed="true"]{background:#273850;color:#fff3d8;border-color:#e0cda8;}
   nav button:active{transform:translateY(1px);}
 
+  /* 问候语由 Canvas 绘制，这里只保留一个不可见的排版标尺（JS 读取它的位置与字号） */
   .greeting{position:absolute;right:4.2%;bottom:9.5%;text-align:right;pointer-events:none;
-    color:#fffaee;z-index:2;}
+    color:#fffaee;z-index:2;visibility:hidden;}
   .greeting h1{
     margin:0;font-weight:400;font-size:clamp(42px,5.2vw,102px);line-height:.94;
     font-family:'ScriptFace',"Edwardian Script ITC","Kunstler Script","Snell Roundhand",cursive;
@@ -402,7 +408,7 @@
    ------------------------------------------------------------------ */
 (function () {
 
-const BUILD = { producer: '739zh', version: '3.26' };
+const BUILD = { producer: '739zh', version: '3.27' };
 if (document.documentElement) {
   document.documentElement.setAttribute('data-producer', BUILD.producer);
   document.documentElement.setAttribute('data-version',  BUILD.version);
@@ -1303,8 +1309,11 @@ const SPARKS = [];
 
 /* 落款签名：默认不显示，点击保存时才浮现，并一起写进导出的 PNG */
 const SIGN_TEXT = 'Love, 739';
+const GREET_TITLE = 'Merry Christmas';
+const GREET_SUB   = '圣诞快乐 · 2026';
 let signOn = false;
-const SIGN = { size: 0 };
+const SIGN  = { size: 0, x: 0, baseline: 0 };
+const GREET = { right: 0, titleSize: 0, titleY: 0, titleW: 0, subSize: 0, subY: 0, subW: 0, subLS: 0 };
 /* 调试用：?sign=1 直接显示落款，方便出带签名的静帧 */
 (function () {
   const q = new URLSearchParams(location.search);
@@ -1315,31 +1324,98 @@ function measureDedication() {
   const g  = document.querySelector('.greeting');
   if (!g) { ded = null; return; }
   const h1 = g.querySelector('h1');
+  const p  = g.querySelector('p');
   const gr = g.getBoundingClientRect();
-  const fs = parseFloat(getComputedStyle(h1).fontSize) || 64;
+  const h1r = h1.getBoundingClientRect();
+  const pr  = p.getBoundingClientRect();
+  const h1cs = getComputedStyle(h1);
+  const pcs  = getComputedStyle(p);
 
-  /* 落款是信件式署名的位置：问候语正下方、右对齐，字号比题辞再小一档 */
-  SIGN.size = Math.max(14, fs * .45);
-  SIGN.right = gr.right + 2;
-  SIGN.baseline = gr.bottom + SIGN.size * .92;
+  const fs = parseFloat(h1cs.fontSize) || 64;
+  const ps = parseFloat(pcs.fontSize) || 10;
 
+  ctx.save();
+  /* 主标题：右对齐到问候语右边线，垂直按墨迹居中 */
+  ctx.font = fs + 'px ScriptFace, "Edwardian Script ITC", "Snell Roundhand", cursive';
+  let m = ctx.measureText(GREET_TITLE);
+  const a1 = m.actualBoundingBoxAscent  || fs * .70;
+  const d1 = m.actualBoundingBoxDescent || fs * .20;
+  const tw = m.width;
+  /* 帽线：用大写 M 的墨迹高度，必须在主标题字体仍生效时量 */
+  const capH = ctx.measureText('M').actualBoundingBoxAscent || fs * .62;
+
+  /* 副标题：字距从 CSS 读，逐字绘制 */
+  ctx.font = ps + 'px Georgia, "Songti SC", serif';
+  const ls = parseFloat(pcs.letterSpacing) || 0;
+  let sw = 0;
+  for (let i = 0; i < GREET_SUB.length; i++) sw += ctx.measureText(GREET_SUB[i]).width + (i < GREET_SUB.length - 1 ? ls : 0);
+  const a2 = (ctx.measureText(GREET_SUB).actualBoundingBoxAscent  || ps * .72);
+  const d2 = (ctx.measureText(GREET_SUB).actualBoundingBoxDescent || ps * .22);
+  ctx.restore();
+
+  GREET.right = gr.right - 1;
+  GREET.titleSize = fs;
+  GREET.titleY = h1r.top + (h1r.height - (a1 + d1)) / 2 + a1;
+  GREET.titleW = tw;
+  GREET.titleCapY = GREET.titleY - capH;
+  GREET.subSize = ps;
+  GREET.subLS = ls;
+  GREET.subW = sw;
+  GREET.subY = pr.top + (pr.height - (a2 + d2)) / 2 + a2;
+
+  /* 题辞（仙女棒）在主标题上方 */
   const size = Math.max(18, fs * .62);
   ctx.save();
   ctx.font = size + 'px ScriptFace, "Edwardian Script ITC", "Snell Roundhand", cursive';
   const w = ctx.measureText(DED_TEXT).width;
   ctx.restore();
 
-  let x = gr.right - w - 4;
+  let x = GREET.right - w;
   const minX = W * .04;
   if (x < minX) x = minX;
 
   ded = {
-    size: size,
-    w: w,
-    x: x,
-    y: gr.top - Math.max(10, size * .24),  // 基线压在 Merry Christmas 上方
+    size: size, w: w, x: x,
+    y: GREET.titleCapY - Math.max(20, size * .62),
     font: size + 'px ScriptFace, "Edwardian Script ITC", "Snell Roundhand", cursive'
   };
+
+  /* 落款：固定在左下角，横竖屏各自留边 */
+  SIGN.size = Math.max(14, fs * .45);
+  SIGN.x = W * (compact ? .075 : .055);
+  SIGN.baseline = H * (compact ? .945 : .936);
+}
+
+/* 问候语：画在 Canvas 上，这样导出的图片里也有 */
+function drawGreeting() {
+  if (!GREET.titleSize) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  /* 主标题 */
+  ctx.font = GREET.titleSize + 'px ScriptFace, "Edwardian Script ITC", "Snell Roundhand", cursive';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'alphabetic';
+  ctx.shadowColor = 'rgba(149,171,208,.85)';
+  ctx.shadowBlur  = GREET.titleSize * .28;
+  ctx.fillStyle   = '#fffaee';
+  ctx.fillText(GREET_TITLE, GREET.right, GREET.titleY);
+  ctx.shadowBlur  = GREET.titleSize * .07;
+  ctx.fillText(GREET_TITLE, GREET.right, GREET.titleY);
+
+  /* 副标题（逐字加字距） */
+  ctx.font = GREET.subSize + 'px Georgia, "Songti SC", serif';
+  ctx.shadowColor = 'rgba(21,32,56,.9)';
+  ctx.shadowBlur  = 4;
+  ctx.fillStyle   = '#c3cfe1';
+  let x = GREET.right - GREET.subW;
+  for (let i = 0; i < GREET_SUB.length; i++) {
+    ctx.fillText(GREET_SUB[i], x, GREET.subY);
+    x += ctx.measureText(GREET_SUB[i]).width + GREET.subLS;
+  }
+
+  ctx.restore();
+  ctx.globalAlpha = 1;
 }
 
 function spawnDedSpark(p) {
@@ -1466,7 +1542,7 @@ function drawDedication(t) {
    （?sign=1 时才会在屏幕上预览，仅用于出静帧） */
 function drawSignatureOn(c) {
   if (!SIGN.size) return;
-  const padX  = SIGN.right;
+  const padX  = SIGN.x;
   const baseY = SIGN.baseline;
   const size  = SIGN.size;
 
@@ -1474,7 +1550,7 @@ function drawSignatureOn(c) {
   c.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
   c.globalCompositeOperation = 'lighter';
   c.font = size + 'px ScriptFace, "Edwardian Script ITC", "Snell Roundhand", cursive';
-  c.textAlign = 'right';
+  c.textAlign = 'left';
   c.textBaseline = 'alphabetic';
 
   c.shadowColor = 'rgba(255,226,160,.80)';
@@ -1614,6 +1690,9 @@ function frame(ms) {
   for (let i = 0; i < gifts.length; i++) drawGift(ctx, gifts[i]);
 
   ctx.restore();
+
+  /* 问候语（Canvas 绘制，导出时自然带上） */
+  drawGreeting();
 
   /* 右下角仙女棒题辞（屏幕坐标） */
   updateDedication(t);
