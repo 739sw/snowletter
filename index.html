@@ -2,11 +2,17 @@
 <!--
   ================================================================
   Snowletter · 寄一场雪
+  作者主页 Author : https://github.com/739sw
+  （下面的 <link rel="me"> 与页脚的隐藏 a 标签是同一份身份声明，
+    仅用于 rel=me 身份校验，界面上不可见、不可点击、不参与布局）
   ----------------------------------------------------------------
   制作人 Producer : 739zh
-  版本   Version  : 3.27
+  版本   Version  : 3.28
   更新   Updated  : 2026-11-30
   ----------------------------------------------------------------
+  3.28 变更：
+    · 站点可独立部署（不依赖 GitHub 托管），二维码/分享链接随域名自动切换
+    · 源码中隐藏指向作者 GitHub 主页的 rel=me 链接，界面不显示
   3.27 变更：
     · 问候语改为 Canvas 绘制（HTML 只留作排版标尺并隐藏）——导出的图与屏幕完全一致
     · 修复导出的 PNG 缺少「Merry Christmas」「圣诞快乐 · 2026」的问题
@@ -54,10 +60,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061228">
 <meta name="author" content="739zh">
-<meta name="version" content="3.27">
+<meta name="version" content="3.28">
 <meta name="share-url" content="">
-<meta name="description" content="Snowletter · 寄一场雪 — 制作人 739zh，版本 3.27">
-<title>Snowletter · 寄一场雪 v3.27</title>
+<link rel="me" href="https://github.com/739sw" title="739sw on GitHub">
+<meta name="description" content="Snowletter · 寄一场雪 — 制作人 739zh，版本 3.28">
+<title>Snowletter · 寄一场雪 v3.28</title>
 <style>
   @font-face{
     font-family:'ScriptFace';
@@ -256,6 +263,13 @@
   }
   .sharecard .sclose:hover{color:#fff3d8;border-color:rgba(224,205,168,.7);transform:scale(1.08);}
 
+  /* ---------- 源码内隐藏的作者主页链接：不参与布局、不可见、不可聚焦 ---------- */
+  .gh-me{
+    position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;
+    overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);
+    white-space:nowrap;opacity:0;pointer-events:none;
+  }
+
   /* ---------- 保存结果轻提示 ---------- */
   .toast{
     position:absolute;left:50%;bottom:7%;z-index:9;
@@ -391,6 +405,8 @@
       <button class="scopy" id="scopy" type="button">复制链接</button>
     </div>
   </div>
+  <a class="gh-me" href="https://github.com/739sw" rel="me" tabindex="-1"
+     aria-hidden="true" title="739sw">739sw</a>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="greeting">
     <h1>Merry Christmas</h1>
@@ -408,7 +424,7 @@
    ------------------------------------------------------------------ */
 (function () {
 
-const BUILD = { producer: '739zh', version: '3.27' };
+const BUILD = { producer: '739zh', version: '3.28', github: 'https://github.com/739sw' };
 if (document.documentElement) {
   document.documentElement.setAttribute('data-producer', BUILD.producer);
   document.documentElement.setAttribute('data-version',  BUILD.version);
