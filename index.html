@@ -7,9 +7,12 @@
     仅用于 rel=me 身份校验，界面上不可见、不可点击、不参与布局）
   ----------------------------------------------------------------
   制作人 Producer : 739zh
-  版本   Version  : 3.28
+  版本   Version  : 3.29
   更新   Updated  : 2026-11-30
   ----------------------------------------------------------------
+  3.29 变更：
+    · 内录视频下放到正式版：右上角「录制」，20 秒、60fps、MP4/H.264 High，录制时隐藏 UI
+    · 录制结果弹窗引导保存到相册（长按视频 → 存储到相册）
   3.28 变更：
     · 站点可独立部署（不依赖 GitHub 托管），二维码/分享链接随域名自动切换
     · 源码中隐藏指向作者 GitHub 主页的 rel=me 链接，界面不显示
@@ -60,11 +63,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061228">
 <meta name="author" content="739zh">
-<meta name="version" content="3.28">
+<meta name="version" content="3.29">
 <meta name="share-url" content="">
 <link rel="me" href="https://github.com/739sw" title="739sw on GitHub">
-<meta name="description" content="Snowletter · 寄一场雪 — 制作人 739zh，版本 3.28">
-<title>Snowletter · 寄一场雪 v3.28</title>
+<meta name="description" content="Snowletter · 寄一场雪 — 制作人 739zh，版本 3.29">
+<title>Snowletter · 寄一场雪 v3.29</title>
 <style>
   @font-face{
     font-family:'ScriptFace';
@@ -347,6 +350,77 @@
     .greeting p{margin-top:5px;letter-spacing:.32em;font-size:8px;}
     .toast{font-size:11px;padding:8px 13px;bottom:9%;}
   }
+  /* ================= 内录视频（朋友版专有） ================= */
+  .rec-btn{
+    position:relative;display:-webkit-inline-box;display:inline-flex;align-items:center;gap:5px;
+    color:#eaf3ff;
+  }
+  .rec-dot{
+    width:6px;height:6px;border-radius:50%;background:#ff6f61;
+    box-shadow:0 0 6px rgba(255,111,97,.85);flex:0 0 auto;
+  }
+  .rec-btn.busy{opacity:.55;pointer-events:none;}
+  .rec-btn.busy .rec-dot{animation:recPulse 1s ease-in-out infinite;}
+  @keyframes recPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.8)}}
+
+  /* 录制中：所有交互 UI 淡出（视频来自 canvas，本来就不含 HTML） */
+  .recording .topleft,
+  .recording nav,
+  .recording .toast{
+    opacity:0 !important;pointer-events:none !important;
+    transition:opacity .25s ease !important;
+  }
+
+  /* 录制中的倒计时提示（不参与录制） */
+  .rec-hud{
+    position:absolute;left:50%;top:14px;transform:translateX(-50%) translateY(-8px);
+    display:flex;align-items:center;gap:7px;z-index:30;
+    padding:6px 13px;border-radius:16px;
+    background:rgba(7,19,38,.72);border:1px solid rgba(255,111,97,.45);
+    font:11px/1 Consolas,"Courier New",monospace;letter-spacing:.10em;color:#ffd9d3;
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+  }
+  .rec-hud.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .rec-hud i{width:7px;height:7px;border-radius:50%;background:#ff5a4d;
+    box-shadow:0 0 7px rgba(255,90,77,.9);animation:recPulse 1s ease-in-out infinite;}
+
+  /* 录制结果 */
+  .rec-wrap{
+    position:absolute;inset:0;z-index:40;display:none;
+    align-items:center;justify-content:center;
+    background:rgba(3,8,16,.62);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  }
+  .rec-wrap.show{display:flex;animation:swIn .22s ease;}
+  .rec-card{
+    width:min(320px,86vw);padding:16px 16px 14px;border-radius:18px;text-align:center;
+    color:#e9f2fb;background:linear-gradient(180deg,rgba(14,29,52,.98),rgba(7,17,34,.99));
+    border:1px solid rgba(151,177,215,.30);
+    box-shadow:0 24px 60px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.07);
+    animation:scIn .26s cubic-bezier(.2,.9,.3,1.2);
+  }
+  .rec-title{margin:0 0 10px;font:11px/1 Georgia,serif;letter-spacing:.20em;color:#8fb0cf;text-transform:uppercase;}
+  .rec-video{display:block;width:100%;max-height:44vh;border-radius:10px;background:#050b16;
+    box-shadow:0 0 0 1px rgba(255,255,255,.08),0 8px 22px rgba(0,0,0,.45);}
+  .rec-hint{margin:9px 2px 12px;font:10.5px/1.5 Georgia,"Songti SC",serif;color:#8ba6c3;letter-spacing:.02em;}
+  .rec-actions{display:flex;gap:8px;}
+  .rec-actions button{
+    flex:1;padding:8px 0;border-radius:10px;cursor:pointer;
+    font:11.5px/1 Georgia,"Songti SC",serif;letter-spacing:.08em;
+    transition:background .2s,color .2s,border-color .2s;
+  }
+  .rec-save{color:#0b1626;background:linear-gradient(180deg,#ffe9b8,#e0cda8);border:1px solid rgba(224,205,168,.9);}
+  .rec-save:hover{background:linear-gradient(180deg,#fff3d0,#eadbb8);}
+  .rec-close{color:#eaf3ff;background:rgba(143,216,255,.10);border:1px solid rgba(143,216,255,.28);}
+  .rec-close:hover{background:rgba(143,216,255,.20);border-color:rgba(224,205,168,.55);}
+  .rec-err{margin:9px 0 0;font:10px/1.45 Georgia,serif;color:#ff9d92;word-break:break-all;}
+
+  @media (max-aspect-ratio:4/5){
+    .rec-btn{font-size:9.5px;padding:.36em .56em;}
+    .rec-hud{top:10px;font-size:10px;padding:5px 11px;}
+    .rec-card{width:min(300px,88vw);}
+  }
 </style></head>
 <body>
 <main>
@@ -424,7 +498,7 @@
    ------------------------------------------------------------------ */
 (function () {
 
-const BUILD = { producer: '739zh', version: '3.28', github: 'https://github.com/739sw' };
+const BUILD = { producer: '739zh', version: '3.29', github: 'https://github.com/739sw' };
 if (document.documentElement) {
   document.documentElement.setAttribute('data-producer', BUILD.producer);
   document.documentElement.setAttribute('data-version',  BUILD.version);
@@ -2282,6 +2356,237 @@ if (document.fonts && document.fonts.load) {
 } else {
   boot();
 }
+
+
+/* ============================ 内录视频（朋友版） ============================
+   录的是 canvas.captureStream()，所以画面里天然不含任何 HTML 交互 UI；
+   录之前先把画面与音乐重置到第 0 秒，固定录 20 秒，码率按当前画面像素算。
+   全部本地完成，不产生任何网络请求。 */
+(function () {
+  const navEl = document.querySelector('nav');
+  const host = document.querySelector('main') || document.body;
+  if (!navEl) return;
+
+  const REC_MS = 20000;
+
+  const btn = document.createElement('button');
+  btn.id = 'record';
+  btn.type = 'button';
+  btn.className = 'rec-btn';
+  btn.innerHTML = '<span class="rec-dot"></span>录制';
+  navEl.appendChild(btn);
+
+  const hud = document.createElement('div');
+  hud.className = 'rec-hud';
+  hud.innerHTML = '<i></i><span>00:20</span>';
+  host.appendChild(hud);
+
+  const wrap = document.createElement('div');
+  wrap.className = 'rec-wrap';
+  wrap.innerHTML = [
+    '<div class="rec-card" role="dialog" aria-modal="true" aria-label="录制完成">',
+    '  <p class="rec-title">录制完成 · 20s</p>',
+    '  <video class="rec-video" playsinline webkit-playsinline controls></video>',
+    '  <p class="rec-hint">长按上面的视频 →「存储到相册」<br>iPhone 存进「照片」，安卓存进「相册 / 图库」</p>',
+    '  <div class="rec-actions">',
+    '    <button class="rec-save" type="button">下载视频</button>',
+    '    <button class="rec-close" type="button">关闭</button>',
+    '  </div>',
+    '  <p class="rec-err" hidden></p>',
+    '</div>'
+  ].join('');
+  host.appendChild(wrap);
+
+  const video = wrap.querySelector('.rec-video');
+
+  /* 预览帧别停在黑屏：加载后自动跳到 12 秒（树已成型、题辞已写完） */
+  video.addEventListener('loadedmetadata', function () {
+    try { video.currentTime = Math.min(12, (video.duration || 20) * 0.6); } catch (e) {}
+  });
+  const errEl = wrap.querySelector('.rec-err');
+  const saveBtn = wrap.querySelector('.rec-save');
+  const closeBtn = wrap.querySelector('.rec-close');
+
+  let recording = false, recorder = null, chunks = [], timer = 0, stream = null, blobUrl = '', recStart = 0;
+
+  function pickMime() {
+    const list = [
+      'video/mp4;codecs=avc1.640028,mp4a.40.2',
+      'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4;codecs=avc1',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm'
+    ];
+    for (let i = 0; i < list.length; i++) {
+      try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
+    }
+    return '';
+  }
+
+  function hardReset() {
+    try { restart(); } catch (e) {}
+    try { audio.currentTime = 0; } catch (e) {}
+    const p = audio.play();
+    if (p && p.catch) p.catch(function () {});
+  }
+
+  function clearUI() {
+    document.body.classList.remove('recording');
+    btn.classList.remove('busy');
+    hud.classList.remove('show');
+    if (timer) { clearInterval(timer); timer = 0; }
+    if (stream) {
+      try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+      stream = null;
+    }
+  }
+
+  function fail(msg) {
+    recording = false;
+    clearUI();
+    try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (e) {}
+    toast(msg);
+  }
+
+  function start() {
+    if (recording) return;
+    if (!window.MediaRecorder || !cv.captureStream) {
+      toast('这个浏览器不支持内录，用手机自带录屏也一样');
+      return;
+    }
+    const mime = pickMime();
+    if (!mime) { toast('这个浏览器不支持内录，用手机自带录屏也一样'); return; }
+
+    recording = true;
+    btn.classList.add('busy');
+    hud.classList.add('show');
+    document.body.classList.add('recording');
+    hud.lastChild.textContent = '00:20';
+
+    /* 1) 画面与音乐都从第 0 秒开始 */
+    hardReset();
+
+    /* 2) 组装流：画面 + 音乐 */
+    try {
+      stream = cv.captureStream(60);
+      if (typeof audio.captureStream === 'function') {
+        const as = audio.captureStream();
+        as.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
+      }
+    } catch (err) {
+      fail('拿不到画面：' + ((err && err.message) || '浏览器限制'));
+      return;
+    }
+
+    /* 3) 码率按当前画面像素算，尽量给到最高清晰度 */
+    const px = cv.width * cv.height;
+    const vbps = Math.max(16e6, Math.min(40e6, Math.round(px * 24)));
+
+    try {
+      chunks = [];
+      recorder = new MediaRecorder(stream, {
+        mimeType: mime,
+        videoBitsPerSecond: vbps,
+        audioBitsPerSecond: 160000
+      });
+    } catch (err) {
+      fail('录制器初始化失败：' + ((err && err.message) || '浏览器限制'));
+      return;
+    }
+
+    recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onerror = function () { fail('录制过程出错，已停止'); };
+    recorder.onstop = finish;
+
+    try { recorder.start(250); }
+    catch (err) { fail('无法开始录制：' + ((err && err.message) || '浏览器拒绝')); return; }
+
+    recStart = Date.now();
+    timer = setInterval(function () {
+      const left = Math.max(0, REC_MS - (Date.now() - recStart));
+      hud.lastChild.textContent = '00:' + String(Math.ceil(left / 1000)).padStart(2, '0');
+      if (left <= 0) stop();
+    }, 200);
+  }
+
+  function stop() {
+    if (timer) { clearInterval(timer); timer = 0; }
+    if (recorder && recorder.state !== 'inactive') {
+      try { recorder.stop(); } catch (e) { finish(); }
+    }
+  }
+
+  function finish() {
+    recording = false;
+    clearUI();
+
+    const type = ((recorder && recorder.mimeType) || 'video/webm').split(';')[0];
+    const blob = new Blob(chunks, { type: type });
+    chunks = [];
+
+    if (!blob.size) { toast('录制失败：没有拿到画面，试试手机自带录屏'); return; }
+    show(blob);
+  }
+
+  function stamp() {
+    const d = new Date(), p2 = function (n) { return String(n).padStart(2, '0'); };
+    return 'snowletter-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) +
+      '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
+  }
+
+  function show(blob) {
+    if (blobUrl) { try { URL.revokeObjectURL(blobUrl); } catch (e) {} blobUrl = ''; }
+    blobUrl = URL.createObjectURL(blob);
+    video.src = blobUrl;
+    wrap.dataset.filename = stamp() + (blob.type.indexOf('mp4') >= 0 ? '.mp4' : '.webm');
+    errEl.hidden = true;
+    errEl.textContent = '';
+    wrap.classList.add('show');
+  }
+
+  function closeResult() {
+    wrap.classList.remove('show');
+    try { video.pause(); } catch (e) {}
+  }
+
+  btn.addEventListener('click', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    start();
+  });
+
+  saveBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    try {
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = wrap.dataset.filename || 'snowletter.mp4';
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1500);
+      toast('已保存到「下载」文件夹');
+    } catch (err) {
+      errEl.hidden = false;
+      errEl.textContent = '下载失败：' + ((err && err.message) || '浏览器不允许') + '。请长按上面的视频手动保存。';
+    }
+  });
+
+  closeBtn.addEventListener('click', function (e) { e.stopPropagation(); closeResult(); });
+  wrap.addEventListener('click', function (e) { if (e.target === wrap) closeResult(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && wrap.classList.contains('show')) closeResult();
+  });
+
+  /* 录制中切到后台会让画面停住，提醒一下 */
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && recording) toast('请保持页面在前台，否则画面会停止');
+  });
+})();
+
 
 })();
 </script>

@@ -3,7 +3,7 @@
 > 送给朋友一颗圣诞树
 > A Christmas tree, for a friend.
 
-**版本 / Version:** 3.28　**制作人 / Producer:** [739zh](https://github.com/739zh)
+**版本 / Version:** 3.29　**制作人 / Producer:** [739zh](https://github.com/739zh)
 
 **在线预览 / Live demo:** <https://snowletter-card.app.workbuddy.host/>
 
@@ -33,6 +33,7 @@
 | 「雪 +」 | 右上角 | 加大雪量 |
 | 「重播」 | 右上角 | 从头播一遍 |
 | 「保存图片」 | 右上角 | 导出当前画面为 PNG（含落款） |
+| 「录制」 | 右上角 | 录 20 秒视频（60fps / MP4），录制中隐藏界面 |
 | 分享图标 | 左上角 | 复制链接 + 弹出二维码 |
 | 播放器 | 左上角 | 播放/暂停、切歌、拖进度、切两首曲子 |
 
@@ -93,6 +94,7 @@ On load, in order:
 | 「雪 +」 | top-right | Heavier snowfall |
 | 「重播」 | top-right | Replay from the start |
 | 「保存图片」 | top-right | Export the current frame as PNG (signed) |
+| 「录制」 (Record) | top-right | Record a 20 s clip (60 fps, MP4) with the UI hidden |
 | Share icon | top-left | Copies the link and shows a QR code |
 | Player | top-left | Play/pause, next track, seek, two tracks |
 
