@@ -3,7 +3,7 @@
 > 送给朋友一颗圣诞树
 > A Christmas tree, for a friend.
 
-**版本 / Version:** 3.30　**制作人 / Producer:** [739zh](https://github.com/739zh)
+**版本 / Version:** 3.32　**制作人 / Producer:** [739zh](https://github.com/739zh)
 
 **在线预览 / Live demo:** <https://snowletter-card.app.workbuddy.host/>
 
