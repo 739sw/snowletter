@@ -7,7 +7,7 @@
     仅用于 rel=me 身份校验，界面上不可见、不可点击、不参与布局）
   ----------------------------------------------------------------
   制作人 Producer : 739zh
-  版本   Version  : 3.32
+  版本   Version  : 3.34
   更新   Updated  : 2026-11-30
   ----------------------------------------------------------------
   3.31 变更：
@@ -67,11 +67,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061228">
 <meta name="author" content="739zh">
-<meta name="version" content="3.32">
+<meta name="version" content="3.34">
 <meta name="share-url" content="">
 <link rel="me" href="https://github.com/739sw" title="739sw on GitHub">
-<meta name="description" content="Snowletter · 寄一场雪 — 制作人 739zh，版本 3.32">
-<title>Snowletter · 寄一场雪 v3.32</title>
+<meta name="description" content="Snowletter · 寄一场雪 — 制作人 739zh，版本 3.34">
+<title>Snowletter · 寄一场雪 v3.34</title>
 <style>
   @font-face{
     font-family:'ScriptFace';
@@ -527,7 +527,7 @@
    ------------------------------------------------------------------ */
 (function () {
 
-const BUILD = { producer: '739zh', version: '3.32', github: 'https://github.com/739sw' };
+const BUILD = { producer: '739zh', version: '3.34', github: 'https://github.com/739sw' };
 if (document.documentElement) {
   document.documentElement.setAttribute('data-producer', BUILD.producer);
   document.documentElement.setAttribute('data-version',  BUILD.version);
@@ -1075,9 +1075,23 @@ function setup() {
 
   const sky = c.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0,   '#02050d');
-  sky.addColorStop(.42, '#050c19');
-  sky.addColorStop(.80, '#0a1526');
-  sky.addColorStop(1,   '#060d19');
+  sky.addColorStop(.32, '#050c19');
+  sky.addColorStop(.50, '#081222');
+  sky.addColorStop(.57, '#0c1520');
+  /* 下方五分之二：从 60% 处起暖，一路低饱和香槟金收尾；
+     相邻色标色差压得很小，靠 12 段缓入缓出，避免出现"一条金带" */
+  sky.addColorStop(.60, '#14171d');
+  sky.addColorStop(.63, '#1e1b17');
+  sky.addColorStop(.66, '#2a2419');
+  sky.addColorStop(.70, '#3d311e');
+  sky.addColorStop(.74, '#514026');
+  sky.addColorStop(.78, '#695432');
+  sky.addColorStop(.82, '#81673e');
+  sky.addColorStop(.86, '#967b4f');
+  sky.addColorStop(.90, '#ab9062');
+  sky.addColorStop(.94, '#bda476');
+  sky.addColorStop(.97, '#cbb589');
+  sky.addColorStop(1,   '#d8c49a');
   c.fillStyle = sky; c.fillRect(0, 0, W, H);
 
   wash(c, X, Y + S * 510, 360 * S,
@@ -1524,9 +1538,9 @@ function drawGreeting() {
 
   /* 副标题（逐字加字距） */
   ctx.font = GREET.subSize + 'px Georgia, "Songti SC", serif';
-  ctx.shadowColor = 'rgba(21,32,56,.9)';
-  ctx.shadowBlur  = 4;
-  ctx.fillStyle   = '#c3cfe1';
+  ctx.shadowColor = 'rgba(14,22,38,1)';
+  ctx.shadowBlur  = 7;
+  ctx.fillStyle   = '#e2ecf9';
   let x = GREET.right - GREET.subW;
   for (let i = 0; i < GREET_SUB.length; i++) {
     ctx.fillText(GREET_SUB[i], x, GREET.subY);
@@ -2400,7 +2414,7 @@ if (document.fonts && document.fonts.load) {
   const host = document.querySelector('main') || document.body;
   if (!navEl) return;
 
-  const REC_MS = 20000;
+  const REC_MS = 30000;
 
   const btn = document.createElement('button');
   btn.id = 'record';
@@ -2411,14 +2425,14 @@ if (document.fonts && document.fonts.load) {
 
   const hud = document.createElement('div');
   hud.className = 'rec-hud';
-  hud.innerHTML = '<i></i><span>00:20</span>';
+  hud.innerHTML = '<i></i><span>00:30</span>';
   host.appendChild(hud);
 
   const wrap = document.createElement('div');
   wrap.className = 'rec-wrap';
   wrap.innerHTML = [
     '<div class="rec-card" role="dialog" aria-modal="true" aria-label="录制完成">',
-    '  <p class="rec-title">录制完成 · 20s</p>',
+    '  <p class="rec-title">录制完成 · 30s</p>',
     '  <video class="rec-video" playsinline webkit-playsinline controls></video>',
     '  <p class="rec-hint">长按上面的视频 →「存储到相册」<br>iPhone 存进「照片」，安卓存进「相册 / 图库」</p>',
     '  <div class="rec-actions">',
