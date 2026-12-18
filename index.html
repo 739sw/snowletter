@@ -7,9 +7,10 @@
     仅用于 rel=me 身份校验，界面上不可见、不可点击、不参与布局）
   ----------------------------------------------------------------
   制作人 Producer : 739zh
-  版本   Version  : 3.34
-  更新   Updated  : 2026-11-30
+  版本   Version  : 3.35
+  更新   Updated  : 2026-12-19
   ----------------------------------------------------------------
+  3.35 变更：缓存静态树饰、光带与文字，统一动画时钟，修正窄屏布局、重播及内录状态。
   3.31 变更：
     · 「录制」按钮上直接标出录制时长（正式版 20s / 结义版 30s）
   3.30 变更：
@@ -67,11 +68,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#061228">
 <meta name="author" content="739zh">
-<meta name="version" content="3.34">
-<meta name="share-url" content="">
+<meta name="version" content="3.35">
+<meta name="public-url" content="https://snowletter-card.app.workbuddy.host/?sharecode=C5B5SYN4FG">
 <link rel="me" href="https://github.com/739sw" title="739sw on GitHub">
-<meta name="description" content="Snowletter · 寄一场雪 — 制作人 739zh，版本 3.34">
-<title>Snowletter · 寄一场雪 v3.34</title>
+<meta name="description" content="Snowletter · 寄一场雪 — 制作人 739zh，版本 3.35">
+<title>Snowletter · 寄一场雪 v3.35</title>
 <style>
   @font-face{
     font-family:'ScriptFace';
@@ -81,7 +82,9 @@
   *{box-sizing:border-box}
   html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#061228;
     font-family:Georgia,"Times New Roman",serif;}
-  main{position:relative;width:100%;height:100svh;overflow:hidden;}
+  main{position:relative;width:100%;height:100%;height:100dvh;overflow:hidden;isolation:isolate;}
+  button,#scene,.player{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+  body :is(button,.player,[role=slider]):focus-visible{outline:2px solid #ffe0a0;outline-offset:3px;}
   canvas{display:block;width:100%;height:100%;}
 
   nav{position:absolute;right:3.2vw;top:3.6vh;left:auto;white-space:nowrap;
@@ -113,8 +116,7 @@
   .player{
     position:relative;height:46px;
     display:flex;align-items:center;gap:10px;padding:0 15px 0 5px;
-    border-radius:23px;cursor:pointer;user-select:none;outline:none;
-    background:rgba(7,19,38,.60);
+    border-radius:23px;cursor:pointer;user-select:none;    background:rgba(7,19,38,.60);
     border:1px solid rgba(151,177,215,.30);
     box-shadow:0 8px 28px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.06);
     -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
@@ -201,7 +203,7 @@
     transition:opacity .25s;cursor:pointer;
   }
   .player:hover .pbar,.player:focus-within .pbar{opacity:1;}
-  #pfill{display:block;height:100%;width:0;border-radius:1px;
+  #pfill{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(0);border-radius:1px;
     background:linear-gradient(90deg,#8fd8ff,#e0cda8);}
 
   /* ---------- 左上角分享按钮（极简线描图标） ---------- */
@@ -354,7 +356,7 @@
     .greeting p{margin-top:5px;letter-spacing:.32em;font-size:8px;}
     .toast{font-size:11px;padding:8px 13px;bottom:9%;}
   }
-  /* ================= 内录视频（朋友版专有） ================= */
+  /* ================= 内录视频与安全区适配 ================= */
   .rec-btn{
     position:relative;display:-webkit-inline-box;display:inline-flex;align-items:center;gap:5px;
     color:#eaf3ff;
@@ -364,7 +366,9 @@
     box-shadow:0 0 6px rgba(255,111,97,.85);flex:0 0 auto;
   }
   .rec-btn.busy{opacity:.55;pointer-events:none;}
-  .rec-btn.busy .rec-dot{animation:recPulse 1s ease-in-out infinite;}
+  .recording .egg-tip{display:none;}
+  .recording #scene{pointer-events:none;}
+  .rec-hud:not(.show) i{animation:none;}
   @keyframes recPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.8)}}
 
   /* 录制中：所有交互 UI 淡出（视频来自 canvas，本来就不含 HTML） */
@@ -425,6 +429,46 @@
     .rec-hud{top:10px;font-size:10px;padding:5px 11px;}
     .rec-card{width:min(300px,88vw);}
   }
+  :root{--top:env(safe-area-inset-top,0px);--right:env(safe-area-inset-right,0px);--left:env(safe-area-inset-left,0px);--bottom:env(safe-area-inset-bottom,0px)}
+  nav{top:calc(var(--top) + clamp(10px,3.6vh,32px));right:max(3.2vw,calc(var(--right) + 9px));align-items:center}
+  .topleft{top:calc(var(--top) + clamp(9px,2.8vh,21px));left:max(22px,calc(var(--left) + 9px))}
+  .rec-hud{top:calc(var(--top) + 12px)}
+  .sharecard,.rec-card{max-height:calc(100% - var(--top) - var(--bottom) - 20px);overflow-y:auto;overscroll-behavior:contain}
+  .sharecard .surl{max-height:none;user-select:text;color:#acc4db}
+  .toast{z-index:55;white-space:normal;width:max-content;max-width:92%;text-align:center;bottom:max(7%,calc(var(--bottom) + 8px))}
+  .pbar{left:21%;right:21%;height:12px;bottom:0;border-block:5px solid transparent;background-clip:padding-box}
+  .pnext{opacity:.82;width:31px;height:31px}
+  .pbtn{border-radius:50%}
+  .rec-actions button,.scopy{min-height:38px}
+  .rec-hint,.rec-err{font-size:12px;line-height:1.55}
+  .rec-video{object-fit:contain}
+  @media (pointer:coarse){.pbar{opacity:.85}.share,.pbtn,.pnext{min-width:34px;min-height:34px}}
+  @media (max-width:960px),(max-aspect-ratio:4/5){
+    nav{gap:4px;top:calc(var(--top) + 8px);right:calc(var(--right) + 9px);left:auto;flex-wrap:nowrap}
+    nav button,nav .rec-btn{font-size:11px;min-height:34px;padding:0 8px;justify-content:center}
+    nav .mtoggle{width:34px;height:34px;padding:0}
+    .topleft{left:calc(var(--left) + 9px);top:calc(var(--top) + 7px);gap:7px}
+    .player{height:38px;gap:6px;padding:0 5px 0 2px;max-width:225px}
+    .pbtn,.share,.pnext{width:32px;height:32px;flex-shrink:0}
+    .picon{left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px}
+    .pnext svg{width:15px;height:15px}
+    .ptitle{font-size:11px;max-width:95px}.partist{font-size:9px;max-width:95px;letter-spacing:.05em}
+    .pcount{font-size:9px}.share{opacity:.95}
+    .sharecard .surl{font-size:11px}
+    .greeting p{font-size:10px;letter-spacing:.28em}
+    .greeting{right:max(5%,calc(var(--right) + 8px));bottom:max(9.5%,calc(var(--bottom) + 10px))}
+  }
+  @media (max-width:699px),(max-aspect-ratio:4/5){
+    .topleft{top:calc(var(--top) + 50px)}
+    nav{left:calc(var(--left) + 9px)}
+    nav button:not(.mtoggle){min-width:0;padding-inline:clamp(3px,1.65vw,8px)}
+    .greeting h1{font-size:clamp(23px,6.6vw,48px)}
+    .greeting p{margin-top:6px}
+  }
+  @media (max-width:360px){nav{gap:3px}nav button,nav .rec-btn{font-size:10px;padding-inline:4px}.rec-btn{gap:3px}}
+  @media (max-height:450px){.greeting h1{font-size:clamp(21px,4.5vw,36px)}.greeting p{margin-top:5px}.sharecard canvas{width:132px;height:132px}}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}.mtip.show{opacity:1}}
+  @media (max-width:699px) and (max-height:430px){.topleft{top:calc(var(--top) + 47px)}.player{max-width:190px}.peq{display:none}}
   /* ================= 复活节彩蛋的气泡（朋友版隐藏交互） ================= */
   .egg-tip{
     position:absolute;z-index:26;max-width:min(240px,72vw);
@@ -441,12 +485,13 @@
   }
   .egg-tip.show{opacity:1;transform:translate(-50%,0) translateY(0) scale(1);}
   .egg-tip::after{
-    content:'';position:absolute;left:50%;top:-6px;width:11px;height:11px;
+    content:'';position:absolute;left:var(--arrow,50%);top:-6px;width:11px;height:11px;
     transform:translateX(-50%) rotate(45deg);
     background:rgba(252,244,226,.98);
     border-left:1px solid rgba(224,205,168,.9);
     border-top:1px solid rgba(224,205,168,.9);
   }
+  .egg-tip.above::after{top:auto;bottom:-6px;transform:translateX(-50%) rotate(225deg);background:#f6ebd4;}
   @media (max-aspect-ratio:4/5){
     .egg-tip{font-size:12px;padding:9px 12px;border-radius:13px;}
   }
@@ -454,7 +499,7 @@
 <body>
 <main>
   <canvas id="scene" role="img"
-    aria-label="蓝色暮光里的一棵银冷杉：金blue挂饰、盘绕的冰蓝与浅金光带、树顶金星、雪地上的礼物盒。"></canvas>
+    aria-label="蓝色暮光里的一棵银冷杉：金蓝挂饰、盘绕的冰蓝与浅金光带、树顶金星、雪地上的礼物盒。"></canvas>
   <nav aria-label="控制">
     <button id="meteor" class="mtoggle" data-level="1" type="button"
             aria-label="流星密度：75%" title="流星密度 75%　（点击切换）">星<span class="mtip" id="mtip" aria-hidden="true">75%</span></button>
@@ -464,7 +509,7 @@
   </nav>
   <div class="topleft">
   <div class="player" id="player" data-state="paused" tabindex="0" role="group"
-       aria-label="背景音乐播放器" title="原点 · 孙燕姿 &amp; 蔡健雅">
+       aria-label="背景音乐播放器" title="Last Christmas · Taylor Swift">
     <button class="pbtn" id="pbtn" type="button" aria-label="播放 / 暂停">
       <span class="pring"></span>
       <svg class="picon" viewBox="0 0 32 32" aria-hidden="true">
@@ -476,10 +521,10 @@
       </svg>
     </button>
     <div class="pmeta">
-      <span class="ptitle" id="ptitle">原点</span>
-      <span class="partist" id="partist">孙燕姿 &amp; 蔡健雅</span>
+      <span class="ptitle" id="ptitle">Last Christmas</span>
+      <span class="partist" id="partist">Taylor Swift</span>
     </div>
-    <span class="pcount" id="pcount" aria-label="曲目序号">1/2</span>
+    <span class="pcount" id="pcount" aria-label="曲目序号">1/3</span>
     <div class="peq" aria-hidden="true"><i></i><i></i><i></i></div>
     <button class="pnext" id="pnext" type="button" aria-label="下一首" title="下一首">
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -487,7 +532,7 @@
         <rect x="15.6" y="6.2" width="2.1" height="11.6" rx="1.05"/>
       </svg>
     </button>
-    <div class="pbar" id="pbar" aria-label="播放进度"><span id="pfill"></span></div>
+    <div class="pbar" id="pbar" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="播放进度"><span id="pfill"></span></div>
   </div>
   <button class="share" id="share" type="button" aria-label="分享" title="分享这张雪信卡">
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -522,21 +567,17 @@
 /* ------------------------------------------------------------------
    Snowletter · 寄一场雪
    制作人 Producer : 739zh
-   版本   Version  : 3.1
    说明：本文件所有视觉均由 Canvas 2D 实时绘制，无任何外部依赖。
    ------------------------------------------------------------------ */
 (function () {
 
-const BUILD = { producer: '739zh', version: '3.34', github: 'https://github.com/739sw' };
+const BUILD = { producer: '739zh', version: '3.35', github: 'https://github.com/739sw' };
 if (document.documentElement) {
   document.documentElement.setAttribute('data-producer', BUILD.producer);
   document.documentElement.setAttribute('data-version',  BUILD.version);
 }
-if (window.console && console.log) {
-  console.log('%c Snowletter v' + BUILD.version + ' %c producer: ' + BUILD.producer + ' ',
-    'background:#0b2540;color:#8fd8ff;padding:2px 6px;border-radius:3px 0 0 3px',
-    'background:#e0cda8;color:#0b2540;padding:2px 6px;border-radius:0 3px 3px 0');
-}
+// 模块接口只在本页闭包内可见；各版本可按需注册。
+const effects = Object.create(null);
 
 /* ============================ 基础工具 ============================ */
 const cv  = document.getElementById('scene');
@@ -793,29 +834,29 @@ function drawOrbit(t, front) {
     const x = Math.cos(a) * ORB.rx;
     const y = sa * ORB.ry;
     const tw = .40 + .60 * Math.pow(Math.max(0, Math.sin(t * s.sp + s.ph2)), 2);
-    ctx.globalAlpha = fadeIn * (isFront ? 1 : .34) * tw * s.bri;
-    flare(ctx, x, y, (isFront ? 2.4 : 1.5) * s.sz, '#eaf6ff');
+    const depth = smooth((sa + .18) / .36);
+    ctx.globalAlpha = fadeIn * (.34 + .66 * depth) * tw * s.bri;
+    flare(ctx, x, y, (1.5 + .9 * depth) * s.sz, '#eaf6ff');
   }
 
   /* 月亮 */
   const ma = ORB.moonPh + t * ORB.speed;
   const msa = Math.sin(ma);
   if ((msa >= 0) === front) {
-    const mFront = msa >= 0;
+    const moonDepth = smooth((msa + .18) / .36);
     /* 拖尾 */
     for (let k = 6; k >= 1; k--) {
       const ta = ma - k * .055;
-      ctx.globalAlpha = fadeIn * (mFront ? 1 : .38) * (1 - k / 7.5) * .34;
-      wash(ctx, Math.cos(ta) * ORB.rx, Math.sin(ta) * ORB.ry, 9 * (1 - k / 9),
-        [[0, 'rgba(255,246,216,.75)'], [1, 'rgba(255,230,168,0)']]);
+      ctx.globalAlpha = fadeIn * (.38 + .62 * moonDepth) * (1 - k / 7.5) * .34;
+      glowAt(moonTail, Math.cos(ta) * ORB.rx, Math.sin(ta) * ORB.ry, 9 * (1 - k / 9));
     }
     const mx = Math.cos(ma) * ORB.rx, my = msa * ORB.ry;
-    ctx.globalAlpha = fadeIn * (mFront ? 1 : .40);
+    ctx.globalAlpha = fadeIn * (.40 + .60 * moonDepth);
     wash(ctx, mx, my, 24,
       [[0, 'rgba(255,250,228,.72)'], [.34, 'rgba(255,233,178,.22)'], [1, 'rgba(255,220,150,0)']]);
     drawCrescent(ctx, mx, my, 10.8, '#fff7dc');
     /* 月面上的微光点，避免小尺寸下显得扁平 */
-    ctx.globalAlpha = fadeIn * (mFront ? .55 : .22);
+    ctx.globalAlpha = fadeIn * (.22 + .33 * moonDepth);
     ctx.fillStyle = '#fffdf2';
     ctx.beginPath(); ctx.arc(mx - 2.2, my - 2.6, 1.5, 0, TAU); ctx.fill();
   }
@@ -853,7 +894,7 @@ function updateMeteors(t) {
   if (meteorLast < 0 || t < meteorLast) meteorLast = t;
   const rate = Math.min(13, (t - METEOR_START) * 2.8) * meteorDensity;
   const cap  = Math.max(24, Math.round(90 * meteorDensity));
-  meteorAcc += (t - meteorLast) * rate;
+  meteorAcc = Math.min(3, meteorAcc + Math.min(.1, t - meteorLast) * rate);
   meteorLast = t;
   while (meteorAcc >= 1 && METE.length < cap) { meteorAcc -= 1; spawnMeteor(t); }
 
@@ -938,8 +979,7 @@ function drawMeteors(t) {
     /* 头部光核 */
     const hr = w * (3.9 + 2.8 * (1 - grow));
     ctx.globalAlpha = a0 * .9;
-    wash(ctx, hx, hy, hr,
-      [[0, 'rgba(255,255,255,1)'], [.22, 'rgba(218,240,255,.44)'], [.6, 'rgba(150,205,255,.10)'], [1, 'rgba(120,180,255,0)']]);
+    glowAt(meteorGlow, hx, hy, hr);
 
     /* 近景大流星：加十字星芒，落点更有重量 */
     if (m.layer === 2 && u < .55) {
@@ -971,16 +1011,6 @@ let levelsArr = LEVELS_LAND;
 let meteorLevel = 1;
 let meteorDensity = LEVELS_LAND[meteorLevel].mult;
 
-/* 调试用：?d=0|1|2|3 直接指定档位 */
-(function () {
-  const q = new URLSearchParams(location.search);
-  if (!q.has('d')) return;
-  const k = parseInt(q.get('d'), 10);
-  if (k >= 0 && k < 4) {
-    meteorLevel = k;
-    meteorDensity = levelsArr[k].mult;
-  }
-})();
 
 const mBtn = document.getElementById('meteor');
 const mTip = document.getElementById('mtip');
@@ -1039,35 +1069,47 @@ function boughPoint(b, f) {
     }
   }
   strokes.sort((p, q) => p.t - q.t);
+  // 生成笔迹后，重播只需要队列，不再保留每根针叶的中间对象。
+  for (const branch of boughs) branch.needles = null;
 })();
 
 /* ============================ 画布与布局 ============================ */
 let W, H, S, X, Y, compact, back, plate, pc, paintedAt = -1, cursor = 0;
 let codeSheet, codeLeft, codeTop, codeW, codeH, leading, codeCycle;
+let decorated = false, greetingLayer, greetingLeft, greetingTop;
+const decoratedAt = Math.max(strokes[strokes.length - 1].t, ...baubles.map(b => b.appear + .78));
+const pixelBudget = navigator.deviceMemory && navigator.deviceMemory <= 4 ? 3000000 : 4194304;
 
 function setup() {
-  W = cv.clientWidth; H = cv.clientHeight;
-  compact = W / H < .8;                       // 竖屏（20:9 基准：W/H = .45）
-
-  /* 竖屏画面小、笔触更细，出图精度拉高一档 */
-  const dpr = Math.min(window.devicePixelRatio || 1, compact ? 2.2 : 1.7);
-  cv.width  = Math.round(W * dpr);
-  cv.height = Math.round(H * dpr);
+  const width = cv.clientWidth, height = cv.clientHeight;
+  const narrow = width / height <= .8;
+  const dpr = Math.min(window.devicePixelRatio || 1, narrow ? 2.2 : 1.7,
+    Math.sqrt(pixelBudget / (width * height)), 4096 / Math.max(width, height));
+  // 视频编码器需要偶数边长；同尺寸通知不能清空画布。
+  const pw = Math.max(2, Math.floor(width * dpr / 2) * 2);
+  const ph = Math.max(2, Math.floor(height * dpr / 2) * 2);
+  if (W === width && H === height && cv.width === pw && cv.height === ph && back) return;
+  W = width; H = height; compact = narrow;
+  if (cv.width !== pw) cv.width = pw;
+  if (cv.height !== ph) cv.height = ph;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
   if (compact) {
     /* 竖屏：树收到约 81% 宽度，冠顶压到 19%H，下方整块留给题辞 */
-    S = Math.min(W / 440, H / 700);
+    const crownY = Math.max(H * .21, document.querySelector('.topleft').getBoundingClientRect().bottom + 26);
+    S = Math.min(W / 440, H / 700, Math.max(.1, (H * .775 - crownY) / 479));
     X = W * .50;
-    Y = H * .21 - 104 * S;
+    Y = crownY - 104 * S;
   } else {
     S = Math.min(W / 950, H / 640);
-    X = W * .525;
+    X = W * (W / H < 1.5 ? .47 : .512);
     Y = (H - S * 640) * .50;
+    if (W < 700) Y = Math.max(Y, Math.min(H - 597 * S, 96 - 70 * S));
   }
 
   /* 夜空 + 地面：静态，预渲染 */
+  if (back) back.width = 0;
   back = surf(cv.width, cv.height);
   const c = back.getContext('2d');
   c.scale(cv.width / W, cv.height / H);
@@ -1122,19 +1164,24 @@ function setup() {
   c.restore();
 
   /* 线稿板：只建一次，之后增量补画 */
-  if (!plate) {
-    /* 线稿板按虚拟坐标 2.8 倍栅格化：竖屏放大到 2.2dpr 时仍不糊 */
-    const ps = 2.8;
+  const ps = Math.min(2.8, Math.max(1.8, S * dpr * 1.3));
+  if (!plate || plate.width < PLATE.w * ps * .85) {
+    // 只在明显放大时升级分辨率，不因浏览器地址栏伸缩反复重画。
+    if (plate) plate.width = 0;
     plate = surf(PLATE.w * ps, PLATE.h * ps);
     pc = plate.getContext('2d');
-    pc.scale(ps, ps);
+    pc.scale(plate.width / PLATE.w, plate.height / PLATE.h);
     pc.translate(-PLATE.x0, -PLATE.y0);
     pc.lineCap = 'round';
+    decorated = false;
     paintedAt = -1; cursor = 0;
   }
 
+  cacheDecorations();
   setCode();
   measureDedication();
+  cacheGreeting();
+  effects.layoutEgg();
   levelsArr = compact ? LEVELS_PORT : LEVELS_LAND;
   applyMeteorLevel(false);
 }
@@ -1254,44 +1301,60 @@ function drawBauble(c, b) {
   c.beginPath(); c.ellipse(x - r * .31, y - r * .46, r * .22, r * .12, -.5, 0, TAU); c.fill();
 }
 
+// 光带在树坐标中生成，完整路径只构建一次；增量阶段复用相同分段和固定光点。
+const ribbonStyles = [
+  [['rgba(128,187,255,.048)',12],['rgba(149,201,255,.12)',7],['rgba(179,225,255,.64)',3.3],['#efffff',1.4]],
+  [['rgba(240,195,132,.15)',3],['rgba(249,216,163,.74)',1],['#fff1c5',.4]]
+];
+function ribbonPath(points, first, end) {
+  const line = new Path2D();
+  line.moveTo(points[first].x, points[first].y);
+  for (let i = first + 1; i < end; i++) line.lineTo(points[i].x, points[i].y);
+  return line;
+}
+const ribbonSegments = ribbons.map(points => {
+  const parts = [];
+  for (let first = 0; first < points.length;) {
+    let end = first + 1;
+    while (end < points.length && points[end].front === points[first].front) end++;
+    parts.push({first, end, front: points[first].front, line: ribbonPath(points, first, end)});
+    first = end;
+  }
+  return parts;
+});
 function drawRibbon(c, strand, front, progress) {
   const pts = ribbons[strand];
-  const gold = strand === 1;
-  const op = front ? 1 : .35;
-  /* 拆成连续段：前后遮挡要分开画 */
-  let chain = [];
-  const flush = () => {
-    if (chain.length < 2) { chain = []; return; }
-    const pl = chain.map(p => [p.x, p.y]);
-    if (gold) {
-      c.globalAlpha = op;
-      strokePath(c, pl, 'rgba(240,195,132,.15)', 3);
-      strokePath(c, pl, 'rgba(249,216,163,.74)', 1);
-      strokePath(c, pl, '#fff1c5', .4);
-    } else {
-      c.globalAlpha = op;
-      strokePath(c, pl, 'rgba(128,187,255,.048)', 12);
-      strokePath(c, pl, 'rgba(149,201,255,.12)',  7);
-      strokePath(c, pl, 'rgba(179,225,255,.64)',  3.3);
-      strokePath(c, pl, '#efffff', 1.4);
+  const start = Math.ceil((1 - progress) * (pts.length - 1));
+  for (const part of ribbonSegments[strand]) {
+    const first = Math.max(start, part.first);
+    if (front !== part.front || first + 1 >= part.end) continue;
+    const path = first === part.first ? part.line : ribbonPath(pts, first, part.end);
+    c.globalAlpha = front ? 1 : .35;
+    for (const [color, width] of ribbonStyles[strand]) {
+      c.strokeStyle = color; c.lineWidth = width; c.stroke(path);
     }
     c.globalAlpha = 1;
-    /* 光带上的行走光点 */
-    c.fillStyle = gold ? '#ffeabc' : '#f2ffff';
-    for (let j = 2; j < chain.length; j += 7) {
-      const p = chain[j];
-      c.fillRect(p.x - .5, p.y - .6, 1.15, 1.2);
+    c.fillStyle = strand ? '#ffeabc' : '#f2ffff';
+    for (let j = part.first + 2; j < part.end; j += 7) {
+      if (j >= first) c.fillRect(pts[j].x - .5, pts[j].y - .6, 1.15, 1.2);
     }
-    chain = [];
-  };
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i];
-    if (p.u < 1 - progress || p.front !== front) flush();
-    else chain.push(p);
   }
-  flush();
 }
 
+let giftLayer, starLayer;
+function cacheDecorations() {
+  // 保留原有遮挡关系，仅烘焙不运动的礼物和星体。
+  const factor = Math.min(3, Math.max(1, S * cv.width / W));
+  function makeLayer(x,y,w,h,paint) {
+    const tile = surf(w * factor, h * factor);
+    const c = tile.getContext('2d');
+    c.scale(tile.width / w, tile.height / h); c.translate(-x,-y);
+    paint(c);
+    return () => ctx.drawImage(tile,x,y,w,h);
+  }
+  giftLayer = makeLayer(-215,486,350,105, c => { for (const gift of gifts) drawGift(c, gift); });
+  starLayer = makeLayer(-222,20,444,136, c => drawStar(c,0,88));
+}
 function drawStar(c, x, y) {
   const r = 17;
   wash(c, x, y, 66,
@@ -1351,19 +1414,31 @@ function drawGift(c, g) {
   }
 }
 
-/* 雪花 */
+// 只缓存小面积纹理；位置、亮度仍按场景时间单独更新。
+function glowSprite(stops) {
+  const tile = surf(64,64);
+  wash(tile.getContext('2d'),32,32,32,stops);
+  return tile;
+}
+const snowGlow = glowSprite([[0,'rgba(228,237,250,.53)'],[.63,'rgba(181,201,231,.36)'],[.88,'rgba(218,230,255,.29)'],[1,'rgba(179,206,240,0)']]);
+const meteorGlow = glowSprite([[0,'white'],[.22,'rgba(218,240,255,.44)'],[.6,'rgba(150,205,255,.10)'],[1,'rgba(120,180,255,0)']]);
+const moonTail = glowSprite([[0,'rgba(255,246,216,.75)'],[1,'rgba(255,230,168,0)']]);
+function glowAt(tile,x,y,r) {
+  ctx.drawImage(tile, x-r, y-r, r*2, r*2);
+}
 function drawSnow(t, many) {
-  const count = many ? 220 : 85;
+  const blend = reduceMotion.matches && !manual ? 1 : smooth((t - snowChanged) / .45);
+  const density = lerp(snowFrom, Number(many), blend);
+  const count = density > 0 ? 220 : 85;
   for (let i = 0; i < count; i++) {
     const s = flakes[i];
     const f = (s.y + t * (.014 + s.d * .035)) % 1;
     const x = s.x * W + Math.sin(t * .34 + s.p + f * 3) * 9 * S;
     const y = f * H;
     const r = (.4 + s.d * s.d * s.d * 3.1) * S;
-    ctx.globalAlpha = (.21 + s.d * .42) * clamp(f * 16) * clamp((1 - f) * 17);
+    ctx.globalAlpha = (i < 85 ? 1 : density) * (.21 + s.d * .42) * clamp(f * 16) * clamp((1 - f) * 17);
     if (s.d > .90) {
-      wash(ctx, x, y, r * 2.5,
-        [[0, 'rgba(228,237,250,.53)'], [.63, 'rgba(181,201,231,.36)'], [.88, 'rgba(218,230,255,.29)'], [1, 'rgba(179,206,240,0)']]);
+      glowAt(snowGlow, x, y, r * 2.5);
       continue;
     }
     ctx.beginPath();
@@ -1384,14 +1459,21 @@ function drawBursts(t, layoutW) {
     const u = (t * .12 + k * .37 + .15) % 1;
     if (u > .88) continue;
     const list = bursts[k];
+    const radius = R * (.22 + .90 * Math.sin(u * 1.3));
+    const opacity = Math.sin(u / .88 * Math.PI);
+    ctx.fillStyle = '#ccdbff';
+    ctx.beginPath();
     for (let i = 0; i < list.length; i++) {
       const dx = list[i][0], dy = list[i][1], h = list[i][2];
-      const rad = R * (.22 + .90 * Math.sin(u * 1.3)) * (.94 + .09 * h);
+      const rad = radius * (.94 + .09 * h);
       const px = x + dx * rad, py = y + dy * rad + 12 * u * u;
-      ctx.fillStyle = rgba(204, 219, 255, Math.sin(u / .88 * Math.PI) * (.28 + .66 * h));
+      ctx.globalAlpha = opacity * (.28 + .66 * h);
       ctx.fillRect(px, py, .65 + h, .70 + h);
-      if (h > .65) strokePath(ctx, [[px - dx * 2, py - dy * 2], [px, py]], 'rgba(217,231,255,.28)', .55);
+      if (h > .65) { ctx.moveTo(px - dx * 2, py - dy * 2); ctx.lineTo(px, py); }
     }
+    ctx.globalAlpha = opacity * .28;
+    ctx.strokeStyle = '#d9e7ff'; ctx.lineWidth = .55; ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -1444,14 +1526,8 @@ const SPARKS = [];
 const SIGN_TEXT = 'Love, 739';
 const GREET_TITLE = 'Merry Christmas';
 const GREET_SUB   = '圣诞快乐 · 2026';
-let signOn = false;
 const SIGN  = { size: 0, x: 0, baseline: 0 };
 const GREET = { right: 0, titleSize: 0, titleY: 0, titleW: 0, subSize: 0, subY: 0, subW: 0, subLS: 0 };
-/* 调试用：?sign=1 直接显示落款，方便出带签名的静帧 */
-(function () {
-  const q = new URLSearchParams(location.search);
-  if (q.has('sign')) signOn = true;
-})();
 
 function measureDedication() {
   const g  = document.querySelector('.greeting');
@@ -1464,7 +1540,10 @@ function measureDedication() {
   const h1cs = getComputedStyle(h1);
   const pcs  = getComputedStyle(p);
 
-  const fs = parseFloat(h1cs.fontSize) || 64;
+  const limit = compact ? W * .86 : Math.max(W * .26, gr.right - X - 188 * S);
+  const nominal = parseFloat(h1cs.fontSize) || 64;
+  ctx.font = nominal + 'px ScriptFace, cursive';
+  const fs = Math.min(nominal, nominal * limit / Math.max(1, ctx.measureText(GREET_TITLE).width));
   const ps = parseFloat(pcs.fontSize) || 10;
 
   ctx.save();
@@ -1520,7 +1599,18 @@ function measureDedication() {
 }
 
 /* 问候语：画在 Canvas 上，这样导出的图片里也有 */
-function drawGreeting() {
+function cacheGreeting() {
+  const pad = GREET.titleSize * .65;
+  const dx = cv.width / W, dy = cv.height / H;
+  greetingLeft = Math.floor((GREET.right - Math.max(GREET.titleW, GREET.subW) - pad) * dx);
+  greetingTop = Math.floor((GREET.titleY - GREET.titleSize * 1.7) * dy);
+  if (greetingLayer) greetingLayer.width = 0;
+  greetingLayer = surf(cv.width - greetingLeft, Math.min(cv.height, Math.ceil((GREET.subY + pad) * dy)) - greetingTop);
+  const text = greetingLayer.getContext('2d');
+  text.setTransform(dx, 0, 0, dy, -greetingLeft, -greetingTop);
+  drawGreeting(text);
+}
+function drawGreeting(ctx) {
   if (!GREET.titleSize) return;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -1536,7 +1626,9 @@ function drawGreeting() {
   ctx.shadowBlur  = GREET.titleSize * .07;
   ctx.fillText(GREET_TITLE, GREET.right, GREET.titleY);
 
-  /* 副标题（逐字加字距） */
+  /* 副标题改为普通混合，暗影才能在香槟底上产生对比。 */
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.textAlign = 'left';
   ctx.font = GREET.subSize + 'px Georgia, "Songti SC", serif';
   ctx.shadowColor = 'rgba(14,22,38,1)';
   ctx.shadowBlur  = 7;
@@ -1573,6 +1665,7 @@ function updateDedication(t) {
   if (!ded) return;
   if (dedLast < 0 || t < dedLast) dedLast = t;
   const dt = Math.min(.05, t - dedLast);
+  const drag = Math.pow(.995, dt * 60);
   dedLast = t;
 
   const p = (t - DED_START) / DED_DUR;
@@ -1592,7 +1685,7 @@ function updateDedication(t) {
     s2.age += dt;
     if (s2.age >= s2.life) { SPARKS.splice(i, 1); continue; }
     s2.vy += 150 * dt;
-    s2.vx *= .995;
+    s2.vx *= drag;
     s2.x += s2.vx * dt;
     s2.y += s2.vy * dt;
   }
@@ -1602,6 +1695,27 @@ function drawDedication(t) {
   if (!ded) return;
   const p = (t - DED_START) / DED_DUR;
   if (p <= 0) return;
+  if (p >= 1 && !SPARKS.length) {
+    if (!ded.tile) {
+      const scale = cv.width / W;
+      const left = Math.floor((ded.x - ded.size) * scale);
+      const top = Math.floor((ded.y - 2 * ded.size) * cv.height / H);
+      const tile = surf(cv.width - left, 3.2 * ded.size * cv.height / H);
+      const c = tile.getContext('2d');
+      c.setTransform(scale,0,0,cv.height/H,-left,-top);
+      paintDedication(c, t, p, 1);
+      ded.tile = {tile,left,top};
+    }
+    ctx.save(); ctx.resetTransform();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = .94 + .06 * Math.sin(t * 1.7);
+    ctx.drawImage(ded.tile.tile, ded.tile.left, ded.tile.top);
+    ctx.restore();
+    return;
+  }
+  paintDedication(ctx, t, p, .94 + .06 * Math.sin(t * 1.7));
+}
+function paintDedication(ctx, t, p, calm) {
 
   const rv   = Math.min(1, Math.pow(p, .92));
   const x0   = ded.x, y0 = ded.y, w = ded.w, size = ded.size;
@@ -1618,7 +1732,6 @@ function drawDedication(t) {
     [[0, 'rgba(255,228,170,.085)'], [.55, 'rgba(255,206,130,.035)'], [1, 'rgba(255,190,110,0)']], 1, .52);
 
   /* 已写好的部分：稳下来的暖金 */
-  const calm = .94 + .06 * Math.sin(t * 1.7);
   ctx.save();
   ctx.beginPath();
   ctx.rect(x0 - size * .5, y0 - size * 1.5, w * rv + size * .5, size * 2.3);
@@ -1671,8 +1784,7 @@ function drawDedication(t) {
   ctx.restore();
 }
 
-/* 左下角落款：只合成到导出的图里，屏幕上不显示
-   （?sign=1 时才会在屏幕上预览，仅用于出静帧） */
+/* 左下角落款只合成到导出的图片。 */
 function drawSignatureOn(c) {
   if (!SIGN.size) return;
   const padX  = SIGN.x;
@@ -1680,7 +1792,7 @@ function drawSignatureOn(c) {
   const size  = SIGN.size;
 
   c.save();
-  c.setTransform(c.width / W, 0, 0, c.height / H, 0, 0);
+  c.setTransform(c.canvas.width / W, 0, 0, c.canvas.height / H, 0, 0);
   c.globalCompositeOperation = 'lighter';
   c.font = size + 'px ScriptFace, "Edwardian Script ITC", "Snell Roundhand", cursive';
   c.textAlign = 'left';
@@ -1699,16 +1811,39 @@ function drawSignatureOn(c) {
 }
 
 /* ============================ 主循环 ============================ */
-let startAt = performance.now(), raf = 0, heavier = false, manual = false;
+let raf = 0, heavier = false, manual = false, snowFrom = 0, snowChanged = -1;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const stage = cv.parentElement;
+let ready = false, sceneTime = 0, lastTick = null, nextFrame = 0;
+let layoutDirty = true, recordingSizeLocked = false, modalOpen = false;
+const frameStep = 1000 / 60;
 
-/* 调试用：?t=秒数 定格到某一时刻；再加 &freeze=1 只渲染一帧（截图可复现） */
-const QS = new URLSearchParams(location.search);
-const FIXED  = QS.has('t') ? Math.max(0, parseFloat(QS.get('t')) || 0) : null;
-const FROZEN = QS.has('freeze');
+function scheduleFrame() {
+  if (ready && !raf && !document.hidden && !modalOpen) raf = requestAnimationFrame(frame);
+}
+function resetClock() {
+  if (raf) cancelAnimationFrame(raf);
+  raf = 0;
+  lastTick = null;
+  nextFrame = 0;
+  scheduleFrame();
+}
+function lockControls(locked) {
+  for (const el of stage.querySelectorAll('nav,.topleft,#scene')) el.inert = locked;
+}
+function setModal(open) {
+  modalOpen = open;
+  lockControls(open);
+  resetClock();
+}
+function requestLayout() {
+  layoutDirty = true;
+  if (!recordingSizeLocked) scheduleFrame();
+}
 
 function paintTo(t) {
-  if (t < paintedAt) {
+  if (t < paintedAt && !(decorated && t >= decoratedAt)) {
+    decorated = false;
     pc.clearRect(PLATE.x0, PLATE.y0, PLATE.w, PLATE.h);
     cursor = 0;
   }
@@ -1732,8 +1867,28 @@ function paintTo(t) {
 }
 
 function frame(ms) {
-  const t = FIXED !== null ? FIXED
-          : ((reduceMotion.matches && !manual) ? 12 : (ms - startAt) / 1000);
+  raf = 0;
+  if (document.hidden || modalOpen || !ready) return;
+  if (layoutDirty && !recordingSizeLocked) {
+    if (!cv.clientWidth || !cv.clientHeight) return;
+    layoutDirty = false;
+    setup();
+    nextFrame = 0;
+  } else if (ms + .6 < nextFrame) {
+    scheduleFrame();
+    return;
+  }
+  // 高刷屏只画必要的帧；时间来自可见帧间隔，不补算后台停留时间。
+  const still = reduceMotion.matches && !manual;
+  if (still) sceneTime = 12;
+  else if (lastTick !== null) sceneTime += Math.min(recordingSizeLocked ? 1000 : 100, Math.max(0, ms - lastTick)) / 1000;
+  lastTick = ms;
+  nextFrame = (nextFrame && ms - nextFrame < frameStep ? nextFrame : ms) + frameStep;
+  render(sceneTime);
+  if (!still) scheduleFrame();
+}
+
+function render(t) {
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
@@ -1743,8 +1898,7 @@ function frame(ms) {
   /* 流星雨是最远的一层：压在代码面板与整棵树之下 */
   updateMeteors(t);
   drawMeteors(t);
-  if (window.__skewerDraw) window.__skewerDraw(ctx, t);
-  if (window.__fwDraw) window.__fwDraw(ctx, t);
+  effects.fireworks(ctx, t);
 
   drawCode(t);
 
@@ -1766,10 +1920,17 @@ function frame(ms) {
 
   /* 树线稿：增量补画后一次性贴上 */
   paintTo(t);
+  // 所有装饰淡入完毕后合成到线稿板，保持星环的遮挡顺序，不增加全屏缓冲。
+  if (!decorated && t >= decoratedAt) {
+    pc.save();
+    for (const b of baubles) drawBauble(pc, b);
+    pc.restore();
+    decorated = true;
+  }
   ctx.drawImage(plate, PLATE.x0, PLATE.y0, PLATE.w, PLATE.h);
 
   /* 挂饰 */
-  for (let i = 0; i < baubles.length; i++) {
+  if (!decorated) for (let i = 0; i < baubles.length; i++) {
     const b = baubles[i];
     const op = smooth((t - b.appear) / .78);
     if (!op) continue;
@@ -1783,8 +1944,8 @@ function frame(ms) {
     const g = glints[i];
     if (t < g.bough.birth + g.bough.dur * g.f + .70) continue;
     const tw = Math.pow(Math.max(0, Math.sin(t * g.sp + g.ph)), 9);
-    if (tw <= .24) continue;
-    ctx.globalAlpha = tw * .85;
+    if (tw <= .04) continue;
+    ctx.globalAlpha = smooth((tw - .04) / .22) * tw * .85;
     flare(ctx, g.x, g.y, g.r * 1.4, '#f5fcff');
   }
   ctx.globalAlpha = 1;
@@ -1802,7 +1963,7 @@ function frame(ms) {
   const starOp = smooth((t - 9.00) / .85);
   if (starOp > 0) {
     ctx.globalAlpha = starOp;
-    drawStar(ctx, 0, 88);
+    starLayer();
     ctx.globalAlpha = 1;
   }
 
@@ -1822,25 +1983,24 @@ function frame(ms) {
   }
 
   /* 礼物 */
-  for (let i = 0; i < gifts.length; i++) drawGift(ctx, gifts[i]);
-  if (window.__eggDraw) window.__eggDraw(ctx, t);
+  giftLayer();
+  effects.egg(ctx, t);
 
   ctx.restore();
 
   /* 问候语（Canvas 绘制，导出时自然带上） */
-  drawGreeting();
+  ctx.save();
+  ctx.resetTransform();
+  ctx.drawImage(greetingLayer, greetingLeft, greetingTop);
+  ctx.restore();
 
   /* 右下角仙女棒题辞（屏幕坐标） */
   updateDedication(t);
   drawDedication(t);
 
-  /* 落款不进画面；只有 ?sign=1 才在屏幕上预览 */
-  if (signOn) drawSignatureOn(ctx);
-
   drawSnow(t, heavier);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-  if (!FROZEN && (!reduceMotion.matches || manual)) raf = requestAnimationFrame(frame);
 }
 
 /* ============================ 背景音乐 & 播放器（制作人 739zh · v3.1） ============================ */
@@ -1865,11 +2025,23 @@ const ptitle  = document.getElementById('ptitle');
 const partist = document.getElementById('partist');
 const pcount  = document.getElementById('pcount');
 const pring   = player.querySelector('.pring');
+let playAttempt = 0, waitingForGesture = false;
+function playMusic() {
+  const attempt = ++playAttempt;
+  waitingForGesture = false;
+  return audio.play().catch(err => {
+    if (attempt !== playAttempt || err.name === 'AbortError') return;
+    waitingForGesture = err.name === 'NotAllowedError';
+    setState(waitingForGesture ? 'blocked' : 'paused');
+    if (!waitingForGesture) toast('这首歌暂时无法播放，请切换曲目');
+  });
+}
 
 function paintProgress() {
   const p = (audio.duration && isFinite(audio.duration)) ? audio.currentTime / audio.duration : 0;
   pring.style.setProperty('--p', (p * 100).toFixed(2) + '%');
-  pfill.style.width = (p * 100).toFixed(2) + '%';
+  pfill.style.transform = 'scaleX(' + p + ')';
+  pbar.setAttribute('aria-valuenow', String(Math.round(p * 100)));
 }
 
 function setState(st) { player.dataset.state = st; }
@@ -1885,7 +2057,7 @@ function loadTrack(i, autoPlay) {
   player.title = tr.title + ' · ' + tr.artist + '　（右侧箭头切歌）';
   paintProgress();
   if (autoPlay) {
-    audio.play().then(function () {}).catch(function () { setState('blocked'); });
+    playMusic();
   }
 }
 
@@ -1897,8 +2069,10 @@ audio.addEventListener('ended', function () { loadTrack(trackIdx + 1, true); });
 
 function toggleMusic() {
   if (audio.paused) {
-    audio.play().catch(function () { setState('blocked'); });
+    playMusic();
   } else {
+    ++playAttempt;
+    waitingForGesture = false;
     audio.pause();
   }
 }
@@ -1911,7 +2085,15 @@ player.addEventListener('click', function (e) {
 pbtn.addEventListener('click',  function (e) { e.stopPropagation(); toggleMusic(); });
 pnext.addEventListener('click', function (e) { e.stopPropagation(); nextTrack(); });
 player.addEventListener('keydown', function (e) {
-  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleMusic(); }
+  if (e.target === player && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); toggleMusic(); }
+});
+pbar.addEventListener('keydown', function (e) {
+  if (!Number.isFinite(audio.duration)) return;
+  const times = {ArrowLeft:audio.currentTime - 5, ArrowRight:audio.currentTime + 5, Home:0, End:audio.duration};
+  if (!Object.prototype.hasOwnProperty.call(times, e.key)) return;
+  e.preventDefault();
+  audio.currentTime = Math.max(0, Math.min(audio.duration, times[e.key]));
+  paintProgress();
 });
 pbar.addEventListener('click', function (e) {
   const r = pbar.getBoundingClientRect();
@@ -1925,29 +2107,37 @@ pbar.addEventListener('click', function (e) {
    用户第一次点击页面任意位置即开始播放。 */
 loadTrack(0, true);
 document.addEventListener('pointerdown', function (e) {
-  if (e.target.closest && e.target.closest('#player')) return;
-  if (audio.paused) audio.play().catch(function () {});
+  if (!waitingForGesture || modalOpen || recordingSizeLocked || e.target.closest('#player,#record')) return;
+  if (audio.paused) playMusic();
 }, { passive: true });
 
 /* ============================ 事件 ============================ */
 function restart() {
-  cancelAnimationFrame(raf);
+  if (!ready || !pc) return;
   manual = true;
-  startAt = performance.now();
+  sceneTime = 0;
+  snowFrom = Number(heavier); snowChanged = -1;
+  effects.resetEgg();
+  effects.resetFireworks();
+  if (ded) ded.tile = null;
+  decorated = false;
   paintedAt = -1; cursor = 0;
-  pc.clearRect(PLATE.x0, PLATE.y0, PLATE.w, PLATE.h);
+  pc.save(); pc.resetTransform(); pc.clearRect(0, 0, plate.width, plate.height); pc.restore();
   METE.length = 0; meteorAcc = 0; meteorLast = -1; meteorBurst = false;
   SPARKS.length = 0; dedLast = -1; dedAcc = 0;
-  frame(startAt);
+  resetClock();
+  render(0);
+  lastTick = performance.now();
 }
 
 document.getElementById('replay').addEventListener('click', restart);
 
 document.getElementById('snow').addEventListener('click', function (e) {
+  snowFrom = lerp(snowFrom, Number(heavier), smooth((sceneTime - snowChanged) / .45));
+  snowChanged = sceneTime;
   heavier = !heavier;
   e.currentTarget.setAttribute('aria-pressed', String(heavier));
-  cancelAnimationFrame(raf);
-  frame(performance.now());
+  scheduleFrame();
 });
 
 /* ---------- 保存图片：Blob + 插入文档的锚点；任何异常都不跳转 ---------- */
@@ -1975,9 +2165,8 @@ function saveShot() {
     oc.drawImage(cv, 0, 0);
     drawSignatureOn(oc);   // 传的是 2d 上下文，不是 canvas 元素
     target = out;
-    if (window.console) console.log('[sign] composed ok');
   } catch (err) {
-    if (window.console) console.log('[sign] compose FAILED: ' + (err && err.message));
+    toast('落款合成失败，将导出原画面');
     target = cv;                      // 合成失败就退回无签名导出，别让保存挂掉
   }
 
@@ -1992,7 +2181,7 @@ function saveShot() {
     setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 2000);
   }
 
-  /* file:// 下 blob 是 blob:null 会被拦，必须走 data URL；http(s) 才用 blob */
+  // 优先异步编码，旧浏览器不支持时再用 data URL。
   function viaDataURL() {
     try {
       doDownload(target.toDataURL('image/png'));
@@ -2270,19 +2459,25 @@ const QRLite = (function () {
   return { build: build };
 })();
 
-/* 调试用：控制台可取矩阵自检 */
-if (typeof window !== 'undefined') window.__QRLite = QRLite;
 
 /* ============================ 分享 ============================ */
 const SHARE_META = document.querySelector('meta[name="share-url"]');
 const SHARE_URL = (function () {
   const v = SHARE_META && SHARE_META.getAttribute('content');
   if (v && v.trim()) return v.trim();
-  /* 只取「协议 + 域名 + 路径」：调试用的 ?t=&freeze= 这类参数不该被分享出去 */
-  return location.origin + location.pathname;
+  // 仅保留发布站点需要的访问码，不复制其它查询参数或本地路径。
+  if (location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
+    return document.querySelector('meta[name="public-url"]')?.content || '';
+  }
+  const url = new URL(location.pathname, location.origin);
+  if (url.hostname.endsWith('.app.workbuddy.host')) {
+    const code = new URLSearchParams(location.search).get('sharecode');
+    const canonical = document.querySelector('meta[name="public-url"]')?.content;
+    if (code) url.searchParams.set('sharecode', code);
+    else if (canonical && new URL(canonical).origin === url.origin) return canonical;
+  }
+  return url.href;
 })();
-const SHARE_IS_LOCAL = location.protocol === 'file:' &&
-  !(SHARE_META && SHARE_META.getAttribute('content') && SHARE_META.getAttribute('content').trim());
 
 function drawQR(canvas, text) {
   const qr = QRLite.build(text);
@@ -2339,17 +2534,22 @@ const qrCv = document.getElementById('qrcv');
 let qrReady = false;
 
 function openShare() {
-  if (!qrReady) { try { drawQR(qrCv, SHARE_URL); } catch (e) {} qrReady = true; }
+  if (!SHARE_URL) { toast('离线版请直接发送 HTML 文件'); return; }
+  if (!qrReady) { drawQR(qrCv, SHARE_URL); qrReady = true; }
   shareUrlEl.textContent = SHARE_URL;
   shareWrap.classList.add('show');
   shareWrap.setAttribute('aria-hidden', 'false');
+  setModal(true);
+  document.getElementById('sclose').focus();
   copyText(SHARE_URL).then(function (ok) { tellCopy(ok); });
 }
 function tellCopy(ok) {
   if (!ok) { toast('复制失败，请手动选中链接'); return; }
-  toast(SHARE_IS_LOCAL ? '本地路径已复制 · 部署后可分享' : '分享链接已复制');
+  toast('分享链接已复制');
 }
 function closeShare() {
+  setModal(false);
+  shareBtn.focus();
   shareWrap.classList.remove('show');
   shareWrap.setAttribute('aria-hidden', 'true');
 }
@@ -2372,268 +2572,242 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && shareWrap.classList.contains('show')) closeShare();
 });
 
-let rt = 0;
-new ResizeObserver(function () {
-  clearTimeout(rt);
-  rt = setTimeout(function () { cancelAnimationFrame(raf); setup(); frame(performance.now()); }, 120);
-}).observe(document.body);
-
-reduceMotion.addEventListener('change', function () {
+/* 生命周期：同一时刻至多一个待执行的动画帧。 */
+let resizeDelay;
+function onResize() {
+  clearTimeout(resizeDelay);
+  resizeDelay = setTimeout(requestLayout, 90);
+}
+if (window.ResizeObserver) new ResizeObserver(onResize).observe(stage);
+window.addEventListener('resize', onResize, {passive:true});
+function onMotionChange() {
+  if (recordingSizeLocked) return;
   manual = false;
-  cancelAnimationFrame(raf);
-  frame(performance.now());
-});
-
-document.addEventListener('visibilitychange', function () {
-  cancelAnimationFrame(raf);
-  if (!document.hidden) frame(performance.now());
-});
-
-/* 字体就绪后再开跑，保证字形量准 */
+  effects.resetFireworks();
+  resetClock();
+}
+if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', onMotionChange);
+else reduceMotion.addListener(onMotionChange);
+document.addEventListener('visibilitychange', resetClock);
+window.addEventListener('pageshow', resetClock);
+cv.addEventListener('contextrestored', () => { W = 0; plate = null; requestLayout(); });
 function boot() {
-  setup();
-  if (FIXED !== null) {
-    for (let tt = 0; tt <= FIXED; tt += 1 / 60) { updateMeteors(tt); updateDedication(tt); }
-    meteorLast = FIXED; dedLast = FIXED;
-  }
-  window.requestAnimationFrame(function (ms) { startAt = ms; frame(ms); });
+  ready = true;
+  requestLayout();
 }
-if (document.fonts && document.fonts.load) {
-  document.fonts.load('100px ScriptFace').then(boot).catch(boot);
-} else {
-  boot();
-}
+const fontsReady = document.fonts && document.fonts.load ? document.fonts.load('100px ScriptFace') : Promise.resolve();
+fontsReady.then(boot, boot);
 
 
-/* ============================ 内录视频（朋友版） ============================
-   录的是 canvas.captureStream()，所以画面里天然不含任何 HTML 交互 UI；
-   录之前先把画面与音乐重置到第 0 秒，固定录 20 秒，码率按当前画面像素算。
-   全部本地完成，不产生任何网络请求。 */
+/* Canvas 内录。按钮、倒计时、停止时间和预览共用一个时长配置。 */
 (function () {
-  const navEl = document.querySelector('nav');
-  const host = document.querySelector('main') || document.body;
-  if (!navEl) return;
-
-  const REC_MS = 30000;
-
+  const REC_SECONDS = 30;
+  const duration = REC_SECONDS * 1000;
   const btn = document.createElement('button');
   btn.id = 'record';
   btn.type = 'button';
   btn.className = 'rec-btn';
-  btn.innerHTML = '<span class="rec-dot"></span>录制 ' + (REC_MS / 1000) + 's';
-  navEl.appendChild(btn);
-
+  btn.innerHTML = '<span class="rec-dot"></span>录制 ' + REC_SECONDS + 's';
+  stage.querySelector('nav').appendChild(btn);
   const hud = document.createElement('div');
   hud.className = 'rec-hud';
-  hud.innerHTML = '<i></i><span>00:30</span>';
-  host.appendChild(hud);
-
+  hud.innerHTML = '<i></i><span></span>';
   const wrap = document.createElement('div');
   wrap.className = 'rec-wrap';
-  wrap.innerHTML = [
-    '<div class="rec-card" role="dialog" aria-modal="true" aria-label="录制完成">',
-    '  <p class="rec-title">录制完成 · 30s</p>',
-    '  <video class="rec-video" playsinline webkit-playsinline controls></video>',
-    '  <p class="rec-hint">长按上面的视频 →「存储到相册」<br>iPhone 存进「照片」，安卓存进「相册 / 图库」</p>',
-    '  <div class="rec-actions">',
-    '    <button class="rec-save" type="button">下载视频</button>',
-    '    <button class="rec-close" type="button">关闭</button>',
-    '  </div>',
-    '  <p class="rec-err" hidden></p>',
-    '</div>'
-  ].join('');
-  host.appendChild(wrap);
-
-  const video = wrap.querySelector('.rec-video');
-
-  /* 预览帧别停在黑屏：加载后自动跳到 12 秒（树已成型、题辞已写完） */
-  video.addEventListener('loadedmetadata', function () {
-    try { video.currentTime = Math.min(12, (video.duration || 20) * 0.6); } catch (e) {}
-  });
-  const errEl = wrap.querySelector('.rec-err');
+  wrap.innerHTML = `<div class="rec-card" role="dialog" aria-modal="true" aria-label="录制完成">
+    <p class="rec-title">录制完成 · ${REC_SECONDS}s</p>
+    <video class="rec-video" playsinline controls preload="metadata"></video>
+    <p class="rec-hint">下载后在「文件」中打开视频，选择存储到相册。若没有下载提示，可尝试长按视频保存。</p>
+    <div class="rec-actions"><button type="button" class="rec-save">下载视频</button>
+    <button type="button" class="rec-close">关闭</button></div>
+    <p class="rec-err" role="status" hidden></p></div>`;
+  stage.append(hud, wrap);
+  const video = wrap.querySelector('video'), error = wrap.querySelector('.rec-err');
   const saveBtn = wrap.querySelector('.rec-save');
-  const closeBtn = wrap.querySelector('.rec-close');
+  let active = null, preview = '', resumeSong = false, graph = null;
+  const formats = ['video/mp4;codecs=avc1.640033,mp4a.40.2','video/mp4;codecs=avc1.64002a,mp4a.40.2','video/mp4',
+    'video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
 
-  let recording = false, recorder = null, chunks = [], timer = 0, stream = null, blobUrl = '', recStart = 0;
-
-  function pickMime() {
-    const list = [
-      'video/mp4;codecs=avc1.640028,mp4a.40.2',
-      'video/mp4;codecs=avc1.4D4028,mp4a.40.2',
-      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-      'video/mp4;codecs=avc1',
-      'video/mp4',
-      'video/webm;codecs=vp9,opus',
-      'video/webm;codecs=vp8,opus',
-      'video/webm'
-    ];
-    for (let i = 0; i < list.length; i++) {
-      try { if (MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
+  // 没有媒体元素采集时，复用唯一音源，不重复连接扬声器。
+  function musicTrack(job) {
+    const capture = audio.captureStream || audio.mozCaptureStream;
+    if (capture && !graph) {
+      try {
+        const track = capture.call(audio).getAudioTracks()[0];
+        if (track && track.readyState === 'live') return track;
+      } catch (_) { /* 尝试 Web Audio */ }
     }
-    return '';
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!graph) {
+      const context = new AudioCtx();
+      try {
+        const source = context.createMediaElementSource(audio);
+        source.connect(context.destination);
+        graph = {context, source};
+      } catch (e) { context.close(); throw e; }
+    }
+    const {context, source} = graph;
+    job.ready = context.resume();
+    job.output = context.createMediaStreamDestination();
+    source.connect(job.output);
+    return job.output.stream.getAudioTracks()[0];
   }
-
-  function hardReset() {
-    try { restart(); } catch (e) {}
-    try { audio.currentTime = 0; } catch (e) {}
-    const p = audio.play();
-    if (p && p.catch) p.catch(function () {});
-  }
-
-  function clearUI() {
+  function release(job) {
+    if (active !== job) return;
+    active = null;
+    clearInterval(job.tick); clearTimeout(job.deadline); clearTimeout(job.watchdog);
+    if (job.rec) {
+      job.rec.onstop = job.rec.onerror = job.rec.ondataavailable = null;
+      if (job.rec.state !== 'inactive') { try { job.rec.stop(); } catch (_) {} }
+    }
+    if (job.output) { try { graph.source.disconnect(job.output); } catch (_) {} }
+    if (job.stream) job.stream.getTracks().forEach(track => track.stop());
+    job.chunks.length = 0;
+    recordingSizeLocked = false;
     document.body.classList.remove('recording');
-    btn.classList.remove('busy');
     hud.classList.remove('show');
-    if (timer) { clearInterval(timer); timer = 0; }
-    if (stream) {
-      try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
-      stream = null;
+    btn.disabled = false;
+    lockControls(false);
+    if (reduceMotion.matches) manual = false;
+    requestLayout();
+  }
+  function fail(job, reason) {
+    if (active !== job) return;
+    release(job);
+    if (job.wasPaused) audio.pause();
+    if (document.hidden) interrupted = reason; else toast(reason, 4500);
+  }
+  function finish(job) {
+    if (active !== job) return;
+    if (!job.stopping || !job.chunks.length) return fail(job, '录制未完成，请保持页面在前台并重试');
+    const type = (job.rec.mimeType || job.chunks[0].type).split(';')[0];
+    try {
+      const blob = new Blob(job.chunks, {type});
+      preview = URL.createObjectURL(blob);
+      release(job);
+      resumeSong = !job.wasPaused && !audio.paused;
+      audio.pause();
+      error.hidden = true;
+      video.src = preview;
+      wrap.dataset.filename = 'snowletter-' + new Date().toISOString().slice(0,19).replace(/[:T]/g,'-') + (type.includes('mp4') ? '.mp4' : '.webm');
+      wrap.classList.add('show');
+      setModal(true);
+      saveBtn.focus();
+    } catch (_) {
+      if (active === job) fail(job, '视频合成失败，请关闭其他页面再试');
+      else { closeResult(); toast('预览失败，请重新录制'); }
     }
   }
-
-  function fail(msg) {
-    recording = false;
-    clearUI();
-    try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (e) {}
-    toast(msg);
+  function end(job) {
+    if (active !== job || job.stopping) return;
+    job.stopping = true;
+    clearInterval(job.tick);
+    hud.lastChild.textContent = '处理中';
+    job.watchdog = setTimeout(() => fail(job, '视频编码超时，请重试'), 8000);
+    try { job.rec.stop(); } catch (_) { fail(job, '视频编码中断，请重试'); }
   }
-
-  function start() {
-    if (recording) return;
-    if (!window.MediaRecorder || !cv.captureStream) {
-      toast('这个浏览器不支持内录，用手机自带录屏也一样');
-      return;
+  function begin(job) {
+    if (active !== job) return;
+    if (document.hidden || audio.paused) return fail(job, '请先允许音乐播放，再开始录制');
+    const bitrate = Math.max(8000000, Math.min(28000000, cv.width * cv.height * 12));
+    for (const mimeType of formats) {
+      try {
+        if (mimeType.includes('640033') && cv.width * cv.height <= 2073600) continue;
+        if (MediaRecorder.isTypeSupported && !MediaRecorder.isTypeSupported(mimeType)) continue;
+        job.rec = new MediaRecorder(job.stream, {mimeType, videoBitsPerSecond: bitrate, audioBitsPerSecond: 160000});
+        break;
+      } catch (_) { /* 设备可能声明支持却无法创建该编码器 */ }
     }
-    const mime = pickMime();
-    if (!mime) { toast('这个浏览器不支持内录，用手机自带录屏也一样'); return; }
-
-    recording = true;
-    btn.classList.add('busy');
+    if (!job.rec) return fail(job, '当前浏览器没有可用的视频编码器');
+    job.rec.ondataavailable = e => { if (active === job && e.data?.size) job.chunks.push(e.data); };
+    job.rec.onerror = () => fail(job, '录制异常，请关闭其他占用资源的应用后重试');
+    job.rec.onstop = () => finish(job);
+    clearTimeout(job.watchdog);
+    restart();
+    job.rec.start(1000);
+    const start = performance.now();
+    let previous = -1;
+    function progress() {
+      const seconds = Math.max(0, Math.ceil((duration - (performance.now() - start)) / 1000));
+      if (seconds !== previous) hud.lastChild.textContent = '00:' + String(seconds).padStart(2, '0');
+      previous = seconds;
+    }
+    progress();
+    job.tick = setInterval(progress, 200);
+    job.deadline = setTimeout(() => end(job), duration);
+  }
+  async function start() {
+    if (active || modalOpen) return;
+    if (!ready || !pc || audio.readyState < 1) return toast('正在准备画面和音乐，请稍后再试');
+    if (!window.MediaRecorder || !cv.captureStream) return toast('浏览器不支持内录，请使用系统录屏');
+    const job = {chunks:[], wasPaused:audio.paused};
+    active = job;
+    recordingSizeLocked = true;
+    btn.disabled = true;
+    lockControls(true);
+    hud.lastChild.textContent = '准备中';
     hud.classList.add('show');
     document.body.classList.add('recording');
-    hud.lastChild.textContent = '00:20';
-
-    /* 1) 画面与音乐都从第 0 秒开始 */
-    hardReset();
-
-    /* 2) 组装流：画面 + 音乐 */
+    job.watchdog = setTimeout(() => fail(job, '音乐启动超时，请重试'), 6000);
     try {
-      stream = cv.captureStream(60);
-      if (typeof audio.captureStream === 'function') {
-        const as = audio.captureStream();
-        as.getAudioTracks().forEach(function (t) { stream.addTrack(t); });
-      }
-    } catch (err) {
-      fail('拿不到画面：' + ((err && err.message) || '浏览器限制'));
-      return;
-    }
-
-    /* 3) 码率按当前画面像素算，尽量给到最高清晰度 */
-    const px = cv.width * cv.height;
-    const vbps = Math.max(16e6, Math.min(40e6, Math.round(px * 24)));
-
-    try {
-      chunks = [];
-      recorder = new MediaRecorder(stream, {
-        mimeType: mime,
-        videoBitsPerSecond: vbps,
-        audioBitsPerSecond: 160000
-      });
-    } catch (err) {
-      fail('录制器初始化失败：' + ((err && err.message) || '浏览器限制'));
-      return;
-    }
-
-    recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-    recorder.onerror = function () { fail('录制过程出错，已停止'); };
-    recorder.onstop = finish;
-
-    try { recorder.start(250); }
-    catch (err) { fail('无法开始录制：' + ((err && err.message) || '浏览器拒绝')); return; }
-
-    recStart = Date.now();
-    timer = setInterval(function () {
-      const left = Math.max(0, REC_MS - (Date.now() - recStart));
-      hud.lastChild.textContent = '00:' + String(Math.ceil(left / 1000)).padStart(2, '0');
-      if (left <= 0) stop();
-    }, 200);
-  }
-
-  function stop() {
-    if (timer) { clearInterval(timer); timer = 0; }
-    if (recorder && recorder.state !== 'inactive') {
-      try { recorder.stop(); } catch (e) { finish(); }
+      waitingForGesture = false;
+      ++playAttempt;
+      audio.currentTime = 0;
+      // 渲染时钟已限至 60 Hz，与采集帧率对齐。
+      job.stream = cv.captureStream(60);
+      const music = musicTrack(job);
+      if (!music) return fail(job, '此浏览器不支持内录音乐，请使用系统录屏');
+      job.stream.addTrack(music);
+      for (const track of job.stream.getTracks()) track.onended = () => {
+        if (!job.stopping) fail(job, '画面或音乐中断，请重新录制');
+      };
+      await Promise.all([job.ready, audio.play()]);
+      begin(job);
+    } catch (e) {
+      fail(job, e.name === 'NotAllowedError' ? '播放或录制权限被拒绝，请允许后重试' : '无法开始内录，请尝试其他浏览器');
     }
   }
-
-  function finish() {
-    recording = false;
-    clearUI();
-
-    const type = ((recorder && recorder.mimeType) || 'video/webm').split(';')[0];
-    const blob = new Blob(chunks, { type: type });
-    chunks = [];
-
-    if (!blob.size) { toast('录制失败：没有拿到画面，试试手机自带录屏'); return; }
-    show(blob);
-  }
-
-  function stamp() {
-    const d = new Date(), p2 = function (n) { return String(n).padStart(2, '0'); };
-    return 'snowletter-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) +
-      '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
-  }
-
-  function show(blob) {
-    if (blobUrl) { try { URL.revokeObjectURL(blobUrl); } catch (e) {} blobUrl = ''; }
-    blobUrl = URL.createObjectURL(blob);
-    video.src = blobUrl;
-    wrap.dataset.filename = stamp() + (blob.type.indexOf('mp4') >= 0 ? '.mp4' : '.webm');
-    errEl.hidden = true;
-    errEl.textContent = '';
-    wrap.classList.add('show');
-  }
-
   function closeResult() {
-    wrap.classList.remove('show');
-    try { video.pause(); } catch (e) {}
+    if (!preview) return;
+    video.pause(); video.removeAttribute('src'); video.load();
+    URL.revokeObjectURL(preview); preview = '';
+    wrap.classList.remove('show'); setModal(false);
+    btn.focus();
+    if (resumeSong && !document.hidden) playMusic();
+    resumeSong = false;
   }
-
-  btn.addEventListener('click', function (e) {
-    e.preventDefault(); e.stopPropagation();
-    start();
+  video.addEventListener('loadedmetadata', () => {
+    if (preview && video.paused && Number.isFinite(video.duration)) video.currentTime = Math.min(12, video.duration * .6);
   });
-
-  saveBtn.addEventListener('click', function (e) {
-    e.stopPropagation();
+  video.addEventListener('error', () => {
+    if (preview) { error.hidden = false; error.textContent = '本机无法预览此格式，可以下载后使用其他播放器打开。'; }
+  });
+  btn.addEventListener('click', start);
+  saveBtn.addEventListener('click', () => {
+    if (!preview) return;
+    const link = document.createElement('a');
     try {
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = wrap.dataset.filename || 'snowletter.mp4';
-      a.rel = 'noopener';
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1500);
-      toast('已保存到「下载」文件夹');
-    } catch (err) {
-      errEl.hidden = false;
-      errEl.textContent = '下载失败：' + ((err && err.message) || '浏览器不允许') + '。请长按上面的视频手动保存。';
-    }
+      if (!('download' in link)) throw Error();
+      link.href = preview; link.download = wrap.dataset.filename;
+      document.body.appendChild(link); link.click();
+      toast('已请求下载，请在浏览器下载列表中确认');
+    } catch (_) {
+      error.hidden = false;
+      error.textContent = '下载受限，请允许下载或长按视频尝试保存。';
+    } finally { link.remove(); }
   });
-
-  closeBtn.addEventListener('click', function (e) { e.stopPropagation(); closeResult(); });
-  wrap.addEventListener('click', function (e) { if (e.target === wrap) closeResult(); });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && wrap.classList.contains('show')) closeResult();
+  wrap.querySelector('.rec-close').addEventListener('click', closeResult);
+  wrap.addEventListener('click', e => { if (e.target === wrap) closeResult(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeResult(); });
+  let interrupted = '';
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && active && !active.stopping) fail(active, '切到后台已中断录制，请保持页面在前台重新录制');
+    if (!document.hidden && interrupted) { toast(interrupted, 4500); interrupted = ''; }
   });
-
-  /* 录制中切到后台会让画面停住，提醒一下 */
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden && recording) toast('请保持页面在前台，否则画面会停止');
-  });
+  window.addEventListener('pagehide', () => { if (active) release(active); });
+  cv.addEventListener('contextlost', () => { if (active) fail(active, '绘图中断，待画面恢复后请重试'); });
 })();
-
 
 
 /* ============================ 复活节彩蛋（朋友版隐藏交互） ============================
@@ -2681,7 +2855,7 @@ if (document.fonts && document.fonts.load) {
     c.closePath();
   }
 
-  window.__eggDraw = function (c, t) {
+  effects.egg = function (c, t) {
     const k = smooth((t - 5.2) / 1.0);          // 和礼物一起淡入
     if (k <= .001) { hit.visible = false; return; }
     hit.visible = true;
@@ -2742,27 +2916,28 @@ if (document.fonts && document.fonts.load) {
 
     c.restore();
 
-    /* 反算屏幕坐标（CSS px），供点击命中 */
-    const m = c.getTransform();
-    const per = cv.width / (cv.clientWidth || 1);
-    hit.x = (m.a * EX + m.e) / per;
-    hit.y = (m.d * (EB - EH * .55) + m.f) / per;
-    hit.rx = Math.max(10, (EW * 1.25 * m.a) / per);
-    hit.ry = Math.max(12, (EH * .95 * m.d) / per);
   };
 
-  window.__eggClicks = function () { return clicks; };
-  window.__eggHit = function () { return { x: hit.x, y: hit.y, rx: hit.rx, ry: hit.ry, v: hit.visible }; };
+  effects.layoutEgg = function () {
+    hit.x = X + EX * S;
+    hit.y = Y + (EB - EH * .55) * S;
+    hit.rx = Math.max(22, EW * 1.25 * S);
+    hit.ry = Math.max(22, EH * .95 * S);
+    if (shown) place();
+  };
 
   function place() {
     const r = canvas.getBoundingClientRect();
     let x = r.left + hit.x;
-    const y = r.top + hit.y + hit.ry + 12;   // 气泡落在蛋下方，避开右上角问候语
+    const y = r.top + hit.y + EH * S * .55 + 10;
     const w = tip.offsetWidth || 180;
     const pad = 10;
     x = Math.min(Math.max(x, w / 2 + pad), window.innerWidth - w / 2 - pad);
     tip.style.left = x + 'px';
-    tip.style.top = Math.min(y, window.innerHeight - 76) + 'px';
+    const above = y + tip.offsetHeight + 8 > H;
+    tip.classList.toggle('above', above);
+    tip.style.setProperty('--arrow', (hit.x - x + w / 2) + 'px');
+    tip.style.top = (above ? hit.y - EH * S * .55 - 10 - tip.offsetHeight : y) + 'px';
   }
 
   function show(msg) {
@@ -2783,7 +2958,8 @@ if (document.fonts && document.fonts.load) {
     if (clicks <= MSGS.length) { show(MSGS[clicks - 1]); return; }
     /* 第 10 次及以后：每次 1~3 发烟花 */
     hide();
-    if (window.__fwLaunch) window.__fwLaunch(nowT);
+    if (reduceMotion.matches && !manual) { show('烟花已点亮 · 圣诞快乐'); return; }
+    effects.launch(nowT);
   }
 
   function resetEgg() {
@@ -2791,16 +2967,19 @@ if (document.fonts && document.fonts.load) {
     hide();
   }
 
-  /* 右上角「重播」同时重置彩蛋 */
-  const replayBtn = document.getElementById('replay');
-  if (replayBtn) replayBtn.addEventListener('click', resetEgg);
+  effects.resetEgg = function () {
+    resetEgg();
+    hit.visible = false;
+    tip.textContent = '';
+    canvas.style.cursor = '';
+  };
 
   canvas.addEventListener('click', function (e) {
     if (!hit.visible) return;
     const r = canvas.getBoundingClientRect();
     const dx = ((e.clientX - r.left) - hit.x) / hit.rx;
     const dy = ((e.clientY - r.top) - hit.y) / hit.ry;
-    if (dx * dx + dy * dy <= 1) advance();
+    if (dx * dx + dy * dy <= 1) advance(); else hide();
   });
 
   canvas.addEventListener('mousemove', function (e) {
@@ -2814,7 +2993,6 @@ if (document.fonts && document.fonts.load) {
   document.addEventListener('click', function (e) {
     if (shown && e.target !== canvas) hide();
   });
-  window.addEventListener('resize', function () { if (shown) place(); });
 })();
 
 
@@ -2832,7 +3010,11 @@ if (document.fonts && document.fonts.load) {
 
   const SHOTS = [];        // 待升空的礼花
   const SPARKS = [];       // 已炸开的火花（每个都是一整束）
-  let queue = 0;
+  const MAX_BURSTS = 12;
+  effects.resetFireworks = function () {
+    SHOTS.length = 0;
+    SPARKS.length = 0;
+  };
 
   const RISE = 1.05;       // 升空耗时（秒）
   const BOOM_LIFE = 2.15;  // 爆炸存续
@@ -2858,7 +3040,7 @@ if (document.fonts && document.fonts.load) {
       const a = (i / shot.n) * Math.PI * 2 + (Math.random() - .5) * .34;
       const v = shot.vmax * (.16 + Math.pow(Math.random(), .62) * .96);
       sparks.push({
-        a, v,
+        vx: Math.cos(a) * v, vy: Math.sin(a) * v,
         r: 1.35 + Math.random() * 1.9,
         ph: Math.random() * Math.PI * 2,
         sp: 8 + Math.random() * 12,
@@ -2869,18 +3051,18 @@ if (document.fonts && document.fonts.load) {
   }
 
   /* 彩蛋第 10 次起调用：随机 1~3 发 */
-  window.__fwLaunch = function (t) {
+  effects.launch = function (t) {
     const n = 1 + ((Math.random() * 3) | 0);
     for (let i = 0; i < n; i++) {
-      if (!SHOTS.length) addShot(t);
-      else addShot(t + i * .22);
+      if (SHOTS.length + SPARKS.length >= MAX_BURSTS) {
+        if (SPARKS.length) SPARKS.shift(); else SHOTS.shift();
+      }
+      addShot(t + i * .22);
     }
     return n;
   };
 
-  window.__fwCount = function () { return SHOTS.length + SPARKS.length; };
-
-  window.__fwDraw = function (c, t) {
+  effects.fireworks = function (c, t) {
     if (!SHOTS.length && !SPARKS.length) return;
 
     c.save();
@@ -2932,9 +3114,8 @@ if (document.fonts && document.fonts.load) {
 
       for (let j = 0; j < b.sparks.length; j++) {
         const sp = b.sparks[j];
-        const d = sp.v * decay;
-        const px = b.x + Math.cos(sp.a) * d;
-        const py = b.y + Math.sin(sp.a) * d + .5 * G * age * age;
+        const px = b.x + sp.vx * decay;
+        const py = b.y + sp.vy * decay + .5 * G * age * age;
 
         const tw = .62 + .38 * Math.sin(age * sp.sp + sp.ph);
         const a = alpha * tw;
